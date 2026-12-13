@@ -1,0 +1,165 @@
+---
+source: crates/converter/tests/snapshots.rs
+expression: manifest
+---
+{
+  "archives": {
+    "skyrim - meshes.bsa": {
+      "files": [
+        {
+          "hash": "[hash]",
+          "path": "meshes/generated.nif",
+          "size": 721
+        }
+      ],
+      "reader_version": 1,
+      "recipe": "runtime-english-v4",
+      "selection": "runtime_english_v1",
+      "source_hash": "[source_hash]"
+    },
+    "skyrim - misc.bsa": {
+      "files": [
+        {
+          "hash": "[hash]",
+          "path": "scripts/generated.pex",
+          "size": 134
+        },
+        {
+          "hash": "[hash]",
+          "path": "scripts/second.pex",
+          "size": 131
+        }
+      ],
+      "reader_version": 1,
+      "recipe": "runtime-english-v4",
+      "selection": "runtime_english_v1",
+      "source_hash": "[source_hash]"
+    },
+    "skyrim - textures.ba2": {
+      "files": [
+        {
+          "hash": "[hash]",
+          "path": "textures/generated_color.dds",
+          "size": 2892
+        },
+        {
+          "hash": "[hash]",
+          "path": "textures/generated_color_x8.dds",
+          "size": 5588
+        },
+        {
+          "hash": "[hash]",
+          "path": "textures/generated_cube.dds",
+          "size": 4324
+        },
+        {
+          "hash": "[hash]",
+          "path": "textures/generated_normal.dds",
+          "size": 5636
+        },
+        {
+          "hash": "[hash]",
+          "path": "textures/generated_volume.dds",
+          "size": 2876
+        },
+        {
+          "hash": "[hash]",
+          "path": "textures/landscape/dirt02.dds",
+          "size": 2892
+        },
+        {
+          "hash": "[hash]",
+          "path": "textures/landscape/dirt02_n.dds",
+          "size": 5636
+        }
+      ],
+      "recipe": "runtime-english-v4",
+      "selection": "runtime_english_v1",
+      "source_hash": "[source_hash]"
+    }
+  },
+  "asset_configuration_hashes": {
+    "dds": "1495cf3ec0f02a297c0bf31210e650b2c41df7f8b5e2bdda71f0a65f84b9db65",
+    "nif": "33d8946c62c28124f7f820b91c3312c3eddd0df04060dfb8ff274a20905982d9",
+    "pex": "35dd4c67bbcbedf2d8307dbb1eb4db725ef8a9a5128afafe249aeaf361d19994"
+  },
+  "complete": true,
+  "configuration_hash": "5ecb9f352d95684390cf85736493500cba5e5002435d7b61561ad484249bf5df",
+  "entries": {
+    "derived/grass-cache": {
+      "output": "grass_cache.rkyv",
+      "output_hash": "[output_hash]",
+      "output_size": 20,
+      "source_hash": "[source_hash]"
+    },
+    "meshes/generated.nif": {
+      "output": "meshes/generated.glb",
+      "output_hash": "[output_hash]",
+      "output_size": 2652,
+      "source_hash": "[source_hash]"
+    },
+    "scripts/generated.pex": {
+      "output": "scripts/generated.luau",
+      "output_hash": "[output_hash]",
+      "output_size": 1299,
+      "source_hash": "[source_hash]"
+    },
+    "scripts/second.pex": {
+      "output": "scripts/second.luau",
+      "output_hash": "[output_hash]",
+      "output_size": 1296,
+      "source_hash": "[source_hash]"
+    },
+    "textures/generated_color.dds": {
+      "output": "textures/generated_color.ktx2",
+      "output_hash": "[output_hash]",
+      "output_size": 3099,
+      "source_hash": "[source_hash]"
+    },
+    "textures/generated_color_x8.dds": {
+      "output": "textures/generated_color_x8.ktx2",
+      "output_hash": "[output_hash]",
+      "output_size": 1714,
+      "source_hash": "[source_hash]"
+    },
+    "textures/generated_cube.dds": {
+      "output": "textures/generated_cube.ktx2",
+      "output_hash": "[output_hash]",
+      "output_size": 4498,
+      "source_hash": "[source_hash]"
+    },
+    "textures/generated_normal.dds": {
+      "output": "textures/generated_normal.ktx2",
+      "output_hash": "[output_hash]",
+      "output_size": 5859,
+      "source_hash": "[source_hash]"
+    },
+    "textures/generated_volume.dds": {
+      "output": "textures/generated_volume.ktx2",
+      "output_hash": "[output_hash]",
+      "output_size": 2649,
+      "source_hash": "[source_hash]"
+    },
+    "textures/landscape/dirt02.dds": {
+      "output": "textures/landscape/dirt02.ktx2",
+      "output_hash": "[output_hash]",
+      "output_size": 3099,
+      "source_hash": "[source_hash]"
+    },
+    "textures/landscape/dirt02_n.dds": {
+      "output": "textures/landscape/dirt02_n.ktx2",
+      "output_hash": "[output_hash]",
+      "output_size": 5859,
+      "source_hash": "[source_hash]"
+    }
+  },
+  "failures": {},
+  "inputs_by_kind": {
+    "dds": 7,
+    "nif": 1,
+    "pex": 2
+  },
+  "pruned_texture_references": {},
+  "record_data_complete": true,
+  "schema_version": 28
+}
