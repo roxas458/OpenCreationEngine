@@ -1,0 +1,11 @@
+name: OCE 0.9.1 first full Windows x64 build
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/validation/0.9.1-request.txt'
+permissions:
+  contents: read
+jobs:
+  validation:
+    uses: ./.github/workflows/windows-validation.yml

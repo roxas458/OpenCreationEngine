@@ -1,6 +1,7 @@
-name: OCE 0.9.0 manual Windows full validation
+name: OCE 0.9.1 manual Windows full validation
 on:
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -31,7 +32,7 @@ jobs:
       - name: Build native host and C++ tests
         run: cmake --build build --config Release --parallel 2
       - name: Native tests
-        run: ctest --test-dir build -C Release --output-on-failure
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
       - name: Compile real renderer and converter and check ABI
         run: cmake --build build --config Release --target oce_verify_runtime --parallel 1
       - name: Rust renderer and gameplay contracts

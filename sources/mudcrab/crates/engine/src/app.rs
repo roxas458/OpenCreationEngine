@@ -938,7 +938,7 @@ pub fn run_with_oce_observer(mut config: EngineConfig, observer: Option<crate::o
         .clone();
     if let Some(observer) = observer {
         app.insert_resource(observer)
-            .insert_non_send_resource(crate::oce_session::HostThread(std::rc::Rc::new(())))
+            .insert_non_send(crate::oce_session::HostThread(std::rc::Rc::new(())))
             .add_plugins(crate::oce_patrol::PatrolPlugin)
             .add_systems(bevy::app::Last, crate::oce_session::publish_snapshot);
     }

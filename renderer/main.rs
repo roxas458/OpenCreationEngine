@@ -43,7 +43,7 @@ fn main() -> Result<()> {
     color_eyre::install()?;
     let input: Vec<String> = std::env::args().skip(1).collect();
     if input.len() == 1 && input[0] == "--version" {
-        println!("OpenCreationEngine renderer 0.9.0 (Mudcrab/Bevy backend)");
+        println!("OpenCreationEngine renderer 0.9.1 (Mudcrab/Bevy backend)");
         return Ok(());
     }
     if input.len() == 1 && input[0] == "--help" {
