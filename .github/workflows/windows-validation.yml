@@ -32,7 +32,7 @@ jobs:
       - name: Build native host and C++ tests
         run: cmake --build build --config Release --parallel 2
       - name: Native tests
-        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error --timeout 120
       - name: Compile real renderer and converter and check ABI
         run: cmake --build build --config Release --target oce_verify_runtime --parallel 1
       - name: Rust renderer and gameplay contracts

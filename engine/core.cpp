@@ -32,7 +32,15 @@ public:
     explicit Bridge(const std::filesystem::path& path) {
         const auto absolute = std::filesystem::absolute(path);
 #ifdef _WIN32
-        handle_ = LoadLibraryW(absolute.c_str());
+        // Invalid images or missing dependent DLLs must not open modal Windows dialogs.
+        DWORD old_mode=0;
+        if(!SetThreadErrorMode(SEM_FAILCRITICALERRORS|SEM_NOOPENFILEERRORBOX,&old_mode))
+            throw std::runtime_error("Cannot configure noninteractive DLL loading");
+        handle_ = LoadLibraryExW(absolute.c_str(),nullptr,
+            LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+        const auto error=GetLastError();
+        SetThreadErrorMode(old_mode,nullptr);
+        if(!handle_) throw std::runtime_error("Cannot load Rust bridge: Win32 error "+std::to_string(error));
 #else
         handle_ = dlopen(absolute.c_str(), RTLD_NOW | RTLD_LOCAL);
 #endif

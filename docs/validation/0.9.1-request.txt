@@ -1,1 +1,1 @@
-Explicitly requested first full Windows x64 validation of OpenCreationEngine 0.9.1. This path triggers the one-time build; ordinary code pushes do not.
+Retry first Windows x64 validation after core_contracts timeout. Split format, navigation, NIF and bridge tests; noninteractive Windows DLL loading. All tests remain required.
