@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(OpenCreationEngine VERSION 0.7.0 LANGUAGES C CXX)
+project(OpenCreationEngine VERSION 0.8.0 LANGUAGES C CXX)
 include(CTest)
 option(OCE_WITH_RECAST "Compile imported navigation library" ON)
 option(OCE_WITH_NIFLY "Compile imported NIF library" ON)
@@ -174,6 +174,12 @@ if(OCE_BUILD_RENDERER)
     COMMAND "${OCE_RENDER_CARGO}" +1.98.1 test --locked -p engine --bin oce_renderer
       --target-dir "${CMAKE_BINARY_DIR}/converter-cargo"
     COMMAND "${OCE_RENDER_CARGO}" +1.98.1 test --locked -p engine --lib oce_session::tests
+      --target-dir "${CMAKE_BINARY_DIR}/converter-cargo"
+    COMMAND "${OCE_RENDER_CARGO}" +1.98.1 test --locked -p engine --lib oce_catalog::tests
+      --target-dir "${CMAKE_BINARY_DIR}/converter-cargo"
+    COMMAND "${OCE_RENDER_CARGO}" +1.98.1 test --locked -p engine --lib oce_events::tests
+      --target-dir "${CMAKE_BINARY_DIR}/converter-cargo"
+    COMMAND "${OCE_RENDER_CARGO}" +1.98.1 test --locked -p engine --lib papyrus_plugin::tests
       --target-dir "${CMAKE_BINARY_DIR}/converter-cargo"
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/sources/mudcrab"
     USES_TERMINAL VERBATIM)

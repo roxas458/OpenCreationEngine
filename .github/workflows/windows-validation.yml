@@ -1,4 +1,4 @@
-name: OCE 0.7.0 Windows integration validation
+name: OCE 0.8.0 Windows integration validation
 on:
   workflow_dispatch:
 permissions:

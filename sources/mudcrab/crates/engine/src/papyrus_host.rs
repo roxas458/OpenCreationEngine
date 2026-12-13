@@ -1222,11 +1222,13 @@ fn bind_natives(
                 return Err(mlua::Error::runtime("AddItem needs an item form"));
             };
             let count = int_arg(args.get(1)).unwrap_or(1);
-            *state
-                .borrow_mut()
-                .items
-                .entry((container, item))
-                .or_insert(0) += count;
+            if count <= 0 || count > i64::from(i32::MAX) {
+                return Err(mlua::Error::runtime("AddItem count out of range"));
+            }
+            let mut world = state.borrow_mut();
+            let entry = world.items.entry((container, item)).or_insert(0);
+            *entry = entry.checked_add(count).filter(|n| *n <= i64::from(i32::MAX))
+                .ok_or_else(|| mlua::Error::runtime("inventory count overflow"))?;
             Ok(Value::Nil)
         },
     )?;

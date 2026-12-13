@@ -133,3 +133,10 @@ pub mod oce_session;
 pub mod oce_patrol;
 #[path = "../../../../../renderer/third_person.rs"]
 pub mod oce_camera;
+
+#[path = "../../../../../gameplay/catalog.rs"]
+pub mod oce_catalog;
+#[path = "../../../../../gameplay/events.rs"]
+pub mod oce_events;
+#[path = "../../../../../gameplay/commands.rs"]
+pub mod oce_gameplay;

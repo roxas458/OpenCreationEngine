@@ -72,7 +72,8 @@ fn run(args:Vec<String>,callback:Callback,navigation:Option<NavCallback>,user:us
     let y:i32=args[3].parse()?;
     ensure!(world!=0&&(-32768..=32767).contains(&x)&&(-32768..=32767).contains(&y),"invalid cell");
     let profile=profiles::Profile::parse(&args[4])?;
-    let args=profiles::options(path.to_str().ok_or_else(||color_eyre::eyre::eyre!("invalid UTF-8 pack path"))?,world,x,y,profile);
+    let mut args=profiles::options(path.to_str().ok_or_else(||color_eyre::eyre::eyre!("invalid UTF-8 pack path"))?,world,x,y,profile);
+    args.push("--papyrus-scripts".to_owned());
     let ConfigAction::Run(config)=EngineConfig::from_args(args)? else{bail!("expected interactive run")};
     // Winit event loops are generally one-shot; never retry inside this process.
     ensure!(!STARTED.swap(true,Ordering::AcqRel),"runtime already started; restart process");

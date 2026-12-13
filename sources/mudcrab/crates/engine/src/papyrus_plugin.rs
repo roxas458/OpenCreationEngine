@@ -19,7 +19,7 @@ use crate::{
     door_crossing::{
         DOOR_BLOCKER_SLACK, DOOR_REACH, DoorCrossing, no_door_crossing, ray_hits_door,
     },
-    papyrus_host::{Effect, HostConfig, PLAYER_REFERENCE, PapyrusHost, SLICE_SCRIPTS, SqliteForms},
+    papyrus_host::{Effect, HostConfig, PapyrusHost, SLICE_SCRIPTS, SqliteForms},
     physics::{CursorCapture, PlayerBody},
     world::components::{ExpectedModelBounds, FormId, StreamingCamera},
 };
@@ -37,7 +37,7 @@ pub struct ScriptedReference;
 pub struct ScriptDisabled;
 
 /// The host lives on the main thread only: a Luau VM is not `Send`.
-struct PapyrusHostResource(PapyrusHost);
+pub(crate) struct PapyrusHostResource(pub(crate) PapyrusHost);
 
 /// Spawned reference entities by form id, for applying effects. It holds every spawned
 /// reference, not only scripted ones, because a script may disable one that has no script.
@@ -89,6 +89,7 @@ impl Plugin for PapyrusScriptsPlugin {
             SLICE_SCRIPTS.join(", ")
         );
         install(app, host);
+        crate::oce_gameplay::register(app);
     }
 }
 
@@ -97,12 +98,16 @@ impl Plugin for PapyrusScriptsPlugin {
 pub(crate) fn install(app: &mut App, host: PapyrusHost) {
     app.insert_non_send(PapyrusHostResource(host))
         .init_resource::<ReferenceEntities>()
+        .init_resource::<crate::oce_events::Events>()
+        .init_resource::<crate::oce_events::Triggers>()
         .add_systems(
             Update,
             (
                 begin_script_frame,
                 attach_scripts,
                 activate_scripted_reference,
+                crate::oce_events::sample_triggers,
+                crate::oce_events::dispatch,
                 tick_scripts,
                 apply_effects,
                 keep_disabled_references_off,
@@ -186,7 +191,7 @@ fn activate_scripted_reference(
     camera: Query<&Transform, With<StreamingCamera>>,
     scripted: Query<ActivatableFields, ActivatableFilter>,
     (physics, player): (ReadRapierContext, Query<Entity, With<PlayerBody>>),
-    host: NonSend<PapyrusHostResource>,
+    mut events: ResMut<crate::oce_events::Events>,
 ) {
     // The same guards as the door path: a press while the game is paused, or during a door
     // crossing's fade, is not an activation.
@@ -223,11 +228,7 @@ fn activate_scripted_reference(
             return;
         }
     }
-    let handled = host.0.activate(form, PLAYER_REFERENCE);
-    info!(
-        target: "papyrus",
-        "activated {form:08X}: {handled} script(s) handled OnActivate"
-    );
+    events.push(crate::oce_events::Event{target:form,kind:crate::oce_events::Kind::Activate});
 }
 
 /// Advance script time by the frame time.
