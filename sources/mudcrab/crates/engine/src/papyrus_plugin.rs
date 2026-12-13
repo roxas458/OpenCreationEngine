@@ -112,7 +112,8 @@ pub(crate) fn install(app: &mut App, host: PapyrusHost) {
                 apply_effects,
                 keep_disabled_references_off,
             )
-                .chain(),
+                .chain()
+                .after(crate::physics::PlayerControlsSystems),
         );
 }
 
@@ -125,9 +126,11 @@ fn begin_script_frame(host: NonSend<PapyrusHostResource>) {
 fn attach_scripts(
     mut host: NonSendMut<PapyrusHostResource>,
     new: Query<(Entity, &FormId), Added<FormId>>,
+    live: Query<&FormId>,
     mut entities: ResMut<ReferenceEntities>,
     mut commands: Commands,
 ) {
+    entities.0.retain(|id,entity|live.get(*entity).is_ok_and(|f|f.0==*id));
     for (entity, form) in &new {
         entities.0.insert(form.0, entity);
         // The streamer spawns only enabled references, following enable parents, so a

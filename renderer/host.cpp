@@ -19,7 +19,7 @@ void render_skyrim(const fs::path& renderer,const fs::path& converter,const fs::
     if(!fs::is_regular_file(backend)||!fs::is_regular_file(check)||!fs::is_directory(assets))
         throw std::invalid_argument("Expected renderer, converter and pack directory");
     // Use the same validated pack and coordinates as the native C++ data module.
-    auto cell=load_cell(assets,world,x,y);
+    auto cell=load_cell_header(assets,world,x,y);
     if(!report.empty()){
         auto out=fs::weakly_canonical(fs::absolute(report));
         if(fs::exists(out)||!fs::is_directory(out.parent_path()))throw std::invalid_argument("Use a new report directory");
@@ -27,7 +27,7 @@ void render_skyrim(const fs::path& renderer,const fs::path& converter,const fs::
         while(a!=assets.end()&&b!=out.end()&&*a==*b){++a;++b;}
         if(a==assets.end()||b==out.end())throw std::invalid_argument("Report directory must be separate from pack");
     }
-    std::cout<<"Starting cell "<<cell.id<<", references="<<cell.references.size()<<", profile="<<profile<<std::endl;
+    std::cout<<"Starting cell "<<cell.id<<", LAND="<<bool(cell.heights)<<", profile="<<profile<<std::endl;
     run_process({process_path(check),"check",process_path(assets),"--full"});
     std::vector<std::string> args{process_path(backend),process_path(assets),std::to_string(world),std::to_string(x),std::to_string(y),std::string(profile)};
     if(!report.empty()){

@@ -62,7 +62,20 @@ pub(crate) fn sample_triggers(
         if inside!=trigger.inside&&bus.push(Event{target:id,kind:if inside{Kind::Enter}else{Kind::Leave}}){trigger.inside=inside;}
     }
 }
-pub(crate) fn dispatch(mut events:ResMut<Events>,host:NonSend<PapyrusHostResource>){events.dispatch(&host.0);}
+pub(crate) fn dispatch(mut events:ResMut<Events>,host:NonSend<PapyrusHostResource>,
+    time:Res<Time<Virtual>>, crossing:Option<Res<crate::door_crossing::DoorCrossing>>,
+    targets:Query<&FormId,(With<ScriptedReference>,Without<ScriptDisabled>)>){
+    // A queued event cannot activate an unloaded or disabled reference.
+    if time.is_paused()||crossing.is_some_and(|c|c.is_active()){
+        events.dropped=events.dropped.saturating_add(events.pending.len() as u64);
+        events.pending.clear();return;
+    }
+    let before=events.pending.len();
+    let resident:std::collections::HashSet<_>=targets.iter().map(|id|id.0).collect();
+    events.pending.retain(|e|resident.contains(&e.target));
+    events.dropped=events.dropped.saturating_add((before-events.pending.len()) as u64);
+    events.dispatch(&host.0);
+}
 #[cfg(test)]
 mod tests{
     use super::*;

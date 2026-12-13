@@ -37,6 +37,8 @@ int main(){
         db.reset();
         require(oce::list_worldspaces(root).size()==1);
         require(oce::record_counts(root).size()==2);
+        auto header=oce::load_cell_header(root,60,2,-3);
+        require(header.id==10&&header.heights&&header.references.empty());
         auto cell=oce::load_cell(root,60,2,-3);
         require(cell.id==10&&cell.heights&&cell.references.size()==2);
         require(cell.references[0].model=="meshes/test.nif"&&cell.references[1].model.empty());

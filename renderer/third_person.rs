@@ -7,6 +7,8 @@ use crate::{physics::{CursorCapture,MoveMode,PlayerBody,WalkSpawnHold,GROUP_PLAY
 #[derive(Resource,Default)]
 pub struct ThirdPerson(pub bool);
 pub(crate) fn update_view(
+    console:Option<Res<crate::console::ConsoleState>>,
+    menu:Option<Res<crate::settings_ui::SettingsMenuState>>,
     keys:Res<ButtonInput<KeyCode>>,capture:Res<CursorCapture>,mode:Res<MoveMode>,
     mut third:ResMut<ThirdPerson>,hold:Option<Res<WalkSpawnHold>>,
     crossing:Option<Res<crate::door_crossing::DoorCrossing>>,
@@ -14,7 +16,7 @@ pub(crate) fn update_view(
     players:Query<Entity,With<PlayerBody>>,
     mut cameras:Query<&mut Transform,(With<StreamingCamera>,Without<PlayerBody>)>,
 ){
-    if *mode!=MoveMode::Walk || hold.is_some_and(|h|h.is_active()) ||
+    if console.is_some_and(|s|s.open||s.closing||s.capture_suppressed) || menu.is_some_and(|s|s.blocks_gameplay()) || *mode!=MoveMode::Walk || hold.is_some_and(|h|h.is_active()) ||
        crossing.is_some_and(|c|c.is_active()) || keys.pressed(KeyCode::KeyE) ||
        keys.pressed(KeyCode::KeyV) {
         third.0=false;return;
@@ -28,6 +30,7 @@ pub(crate) fn update_view(
     let desired=220.0;
     let filter=QueryFilter::default().groups(CollisionGroups::new(GROUP_PLAYER,GROUP_WORLD))
         .exclude_rigid_body(player);
+    if !view.translation.is_finite()||!backward.is_finite(){third.0=false;return}
     let distance=physics.cast_ray(view.translation,backward,desired,true,filter)
         .map_or(desired,|(_,d)|(d-12.0).clamp(0.0,desired));
     view.translation+=backward*distance;

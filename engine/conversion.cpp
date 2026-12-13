@@ -14,7 +14,6 @@ void convert_skyrim(const fs::path& executable,const fs::path& data,const fs::pa
     auto i=input.begin(),o=output.begin();
     while(i!=input.end()&&o!=output.end()&&*i==*o){++i;++o;}
     if(i==input.end()||o==output.end())throw std::invalid_argument("Session must be separate from game Data");
-    if(!fs::create_directory(output))throw std::invalid_argument("Use a new session directory with an existing parent");
     const auto pack=output/"pack";
     std::vector<std::string> args{process_path(converter),process_path(input),process_path(pack),"--record-reader","inhouse","--fail-fast","--report-json",process_path(output/"conversion.json")};
     if(!plugins.empty()){
@@ -22,6 +21,7 @@ void convert_skyrim(const fs::path& executable,const fs::path& data,const fs::pa
         if(!fs::is_regular_file(selected))throw std::invalid_argument("Invalid plugin list");
         args.push_back("--plugins-file");args.push_back(process_path(selected));
     }
+    if(!fs::create_directory(output))throw std::invalid_argument("Use a new session directory with an existing parent");
     run_process(args);
     run_process({process_path(converter),"check",process_path(pack),"--full"});
     Resources checked(pack);
