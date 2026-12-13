@@ -1,23 +1,15 @@
 # OpenCreationEngine
 
-An independent open-source Creation Engine reimplementation targeting Skyrim Special Edition.
+Independent open-source multi-game engine reimplementation, targeting Skyrim Special Edition first.
 
-**0.1.0 — Unified Multi-Source Engine Architecture (source assembly stage).**
+**0.2.0 — Unified Engine Integration (development).**
 
-The project collects pinned, attributed source snapshots from ten upstream projects in a single repository. Each retains its original license and copyright. No upstream commit histories are merged. The original source revisions, intended roles and license notes are listed in [docs/sources.json](docs/sources.json).
+Ten attributed upstream source snapshots are stored in sources/. See [source registry](docs/sources.json), [import report](docs/source-import-result.json) and [integration audit](docs/integration-0.2.0.md). The root build now selects OpenMW format detection, Recast navigation and nifly model diagnostics, and defines a versioned C++/Rust bridge. Other imported systems remain isolated until their integration boundaries are verified. No playable Skyrim runtime is claimed.
 
-The snapshot import is a one-time GitHub Actions operation, not a build. When successful, [docs/source-import-result.json](docs/source-import-result.json) records exact imported trees, file counts and exclusions. No proprietary game data or compiled upstream executables are intentionally imported. Nested submodules and compiled binaries are excluded; their locations are recorded. The upstream directories are separate source trees, **not an integrated or playable engine yet**.
-
-## Integration strategy
-
-- OpenMW: world and ESM4/BSA components.
-- Mudcrab: conversion and renderer research/reuse.
-- actualopenskyrim and OpenSkyrim: runtime compatibility research.
-- TES3MP: networking.
-- Nifly, Jolt, Recast, SDL3 and OpenAL Soft: dedicated subsystems.
-
-Select compatible implementations after auditing APIs, dependencies and per-file licenses. Define the shared data model before linking modules. Do not copy duplicate engines into one executable. No compilation or gameplay validation has occurred in this new repository. Builds will be manual.
-
-## License and attribution
-
-New project code: GPL-3.0-or-later. Imported code remains under its original terms, including any file-specific licenses and third-party notices. See [THIRD_PARTY.md](THIRD_PARTY.md). Original game data must be supplied by a legally owned copy of Skyrim SE. No affiliation with Bethesda or any upstream project is claimed.
+Build locally:
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+The Windows validation workflow is manual. The new build is not yet validated. No original game data or executable is required for synthetic tests. New project code is GPL-3.0-or-later; upstream code retains its original licenses and attribution (THIRD_PARTY.md).

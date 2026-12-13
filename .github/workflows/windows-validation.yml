@@ -1,0 +1,23 @@
+name: OCE 0.2.0 Windows integration validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Audit tracked sources
+        run: python tools/audit_sources.py
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal
+      - name: Configure C++ and Rust
+        run: cmake -S . -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+      - name: Tests
+        run: ctest --test-dir build -C Release --output-on-failure
