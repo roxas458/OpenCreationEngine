@@ -2,14 +2,16 @@
 
 Independent open-source multi-game engine reimplementation, targeting Skyrim Special Edition first.
 
-**0.2.0 — Unified Engine Integration (development).**
+**0.3.0 — Unified Native Runtime (development).**
 
-Ten attributed upstream source snapshots are stored in sources/. See [source registry](docs/sources.json), [import report](docs/source-import-result.json) and [integration audit](docs/integration-0.2.0.md). The root build now selects OpenMW format detection, Recast navigation and nifly model diagnostics, and defines a versioned C++/Rust bridge. Other imported systems remain isolated until their integration boundaries are verified. No playable Skyrim runtime is claimed.
+Ten attributed upstream source snapshots reside in sources/. OpenMW format detection, Recast and nifly diagnostics, and the C++/Rust bridge are retained. The new native runtime target links SDL3, Jolt and OpenAL Soft and provides a synthetic scene and converter integration. No playable Skyrim runtime is claimed.
 
-Build locally:
+See [runtime documentation](docs/runtime-0.3.0.md), [integration audit](docs/integration-0.2.0.md) and [source registry](docs/sources.json).
+
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
-The Windows validation workflow is manual. The new build is not yet validated. No original game data or executable is required for synthetic tests. New project code is GPL-3.0-or-later; upstream code retains its original licenses and attribution (THIRD_PARTY.md).
+
+Builds are manual. New code is GPL-3.0-or-later; upstream code retains its original terms (THIRD_PARTY.md). No proprietary game assets are required for synthetic tests.

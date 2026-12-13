@@ -1,4 +1,4 @@
-name: OCE 0.2.0 Windows integration validation
+name: OCE 0.3.0 Windows integration validation
 on:
   workflow_dispatch:
 permissions:
@@ -6,7 +6,7 @@ permissions:
 jobs:
   integration:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
