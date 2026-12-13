@@ -27,6 +27,7 @@ Vec3 creation_to_runtime(Vec3 p);
 std::vector<Worldspace> list_worldspaces(const std::filesystem::path& pack);
 std::vector<RecordCount> record_counts(const std::filesystem::path& pack);
 CellData load_cell(const std::filesystem::path& pack,FormId world,int x,int y);
+CellData load_cell_header(const std::filesystem::path& pack,FormId world,int x,int y);
 World instantiate_cell(const CellData& cell);
 void preview_cell(const CellData& cell);
 }

@@ -100,16 +100,17 @@ std::vector<RecordCount> record_counts(const std::filesystem::path& pack){
     }
     return result;
 }
-CellData load_cell(const std::filesystem::path& pack,FormId world,int x,int y){
-    auto db=open(pack);
+namespace {
+CellData read_cell(sqlite3* database,FormId world,int x,int y,bool with_refs){
+    if(!world||x<-32768||x>32767||y<-32768||y>32767)throw std::invalid_argument("Invalid cell selection");
     // Keep cell selection and all following reads in one read transaction.
-    if(sqlite3_exec(db.get(),"BEGIN",nullptr,nullptr,nullptr)!=SQLITE_OK)throw std::runtime_error("Cannot begin database read");
-    auto c=query(db.get(),"SELECT c.id FROM cells c JOIN worldspaces w ON w.id=c.worldspace_id LEFT JOIN land l ON l.cell_id=c.id WHERE c.worldspace_id=?1 AND c.grid_x=?2 AND c.grid_y=?3 ORDER BY (l.cell_id IS NOT NULL) DESC,c.id DESC LIMIT 1");
+    if(sqlite3_exec(database,"BEGIN",nullptr,nullptr,nullptr)!=SQLITE_OK)throw std::runtime_error("Cannot begin database read");
+    auto c=query(database,"SELECT c.id FROM cells c JOIN worldspaces w ON w.id=c.worldspace_id LEFT JOIN land l ON l.cell_id=c.id WHERE c.worldspace_id=?1 AND c.grid_x=?2 AND c.grid_y=?3 ORDER BY (l.cell_id IS NOT NULL) DESC,c.id DESC LIMIT 1");
     bind(c.get(),1,world);bind(c.get(),2,x);bind(c.get(),3,y);
     if(!next(c.get()))throw std::runtime_error("Exterior cell not found");
     CellData out{id(c.get(),0),world,x,y,std::nullopt,{}};
     c.reset();
-    auto land=query(db.get(),"SELECT heightmap FROM land WHERE cell_id=?1");
+    auto land=query(database,"SELECT heightmap FROM land WHERE cell_id=?1");
     bind(land.get(),1,out.id);
     if(next(land.get())){
         const auto* bytes=static_cast<const unsigned char*>(sqlite3_column_blob(land.get(),0));
@@ -117,16 +118,27 @@ CellData load_cell(const std::filesystem::path& pack,FormId world,int x,int y){
         if(!bytes||n!=1096)throw std::runtime_error("Invalid LAND blob");
         out.heights=decode_land({bytes,static_cast<std::size_t>(n)});
     }
-    auto refs=query(db.get(),R"sql(SELECT r.id,r.base_form_id,r.pos_x,r.pos_y,r.pos_z,r.rot_x,r.rot_y,r.rot_z,r.scale,s.model_path,r.header_flags FROM "references" r LEFT JOIN statics s ON s.id=r.base_form_id WHERE r.cell_id=?1 ORDER BY r.id LIMIT 100001)sql");
+    if(!with_refs)return out;
+    std::size_t text_bytes=0;
+    auto refs=query(database,R"sql(SELECT r.id,r.base_form_id,r.pos_x,r.pos_y,r.pos_z,r.rot_x,r.rot_y,r.rot_z,r.scale,s.model_path,r.header_flags FROM "references" r LEFT JOIN statics s ON s.id=r.base_form_id WHERE r.cell_id=?1 ORDER BY r.id LIMIT 100001)sql");
     bind(refs.get(),1,out.id);
     while(next(refs.get())){
         if(out.references.size()==100000)throw std::runtime_error("Cell reference limit exceeded");
         auto* p=refs.get();
         Reference ref{id(p,0),id(p,1),{number(p,2),number(p,3),number(p,4)},{number(p,5),number(p,6),number(p,7)},number(p,8),str(p,9),id(p,10)};
         if(ref.scale<=0)throw std::runtime_error("Invalid reference scale");
+        text_bytes+=ref.model.size();
+        if(text_bytes>32*1024*1024)throw std::runtime_error("Cell model path budget exceeded");
         out.references.push_back(std::move(ref));
     }
     return out;
+}
+}
+CellData load_cell(const std::filesystem::path& pack,FormId world,int x,int y){
+    auto db=open(pack);return read_cell(db.get(),world,x,y,true);
+}
+CellData load_cell_header(const std::filesystem::path& pack,FormId world,int x,int y){
+    auto db=open(pack);return read_cell(db.get(),world,x,y,false);
 }
 World instantiate_cell(const CellData& cell){
     World world;

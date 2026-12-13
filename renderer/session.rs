@@ -30,7 +30,10 @@ fn position(v:Vec3,origin:IVec2,interior:bool)->[f64;3]{
     let (x,z)=if interior {(0.0,0.0)}else{(f64::from(origin.x)*f64::from(CELL_SIZE),-f64::from(origin.y)*f64::from(CELL_SIZE))};
     [f64::from(v.x)+x,f64::from(v.y),f64::from(v.z)+z]
 }
+// NonSend access pins FFI calls to Bevy's main thread.
+pub struct HostThread(pub std::rc::Rc<()>);
 pub(crate) fn publish_snapshot(
+    _thread:NonSend<HostThread>,
     mut observer:ResMut<Observer>, config:Res<EngineConfig>,
     active:Option<Res<ActiveSpace>>, origin:Option<Res<RenderOrigin>>,
     mode:Option<Res<MoveMode>>,

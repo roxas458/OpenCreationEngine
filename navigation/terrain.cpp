@@ -12,6 +12,10 @@
 #include <tuple>
 #include <stdexcept>
 #include <vector>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <deque>
 namespace oce {
 namespace {
 template<class T,void(*Free)(T*)> using Ptr=std::unique_ptr<T,decltype(Free)>;
@@ -88,37 +92,78 @@ unsigned TerrainNav::path(const float* start,const float* goal,float* out,unsign
        dtStatusFailed(q.findNearestPoly(goal,extent,&filter,&last,b))||!last)return 0;
     dtPolyRef corridor[256]{};int n=0;
     auto status=q.findPath(first,last,a,b,&filter,corridor,&n,256);
-    if(dtStatusFailed(status)||dtStatusDetail(status,DT_PARTIAL_RESULT)||n<1||corridor[n-1]!=last)return 0;
+    if(dtStatusFailed(status)||dtStatusDetail(status,DT_PARTIAL_RESULT)||dtStatusDetail(status,DT_BUFFER_TOO_SMALL)||n<1||corridor[n-1]!=last)return 0;
     unsigned char flags[64]{};int used=0;
     status=q.findStraightPath(a,b,corridor,n,out,flags,nullptr,&used,static_cast<int>(cap));
-    if(dtStatusFailed(status)||used<2||!(flags[used-1]&DT_STRAIGHTPATH_END))return 0;
+    if(dtStatusFailed(status)||dtStatusDetail(status,DT_BUFFER_TOO_SMALL)||used<2||!(flags[used-1]&DT_STRAIGHTPATH_END))return 0;
     return static_cast<unsigned>(used);
 }
 struct NavCache::Impl{
     std::filesystem::path pack;
     using Key=std::tuple<FormId,int,int>;
-    // Fixed-size FIFO, including failed builds, bounds memory and repeated failures.
-    struct Entry{std::unique_ptr<TerrainNav> mesh;std::uint64_t stamp;};
+    struct Entry{std::shared_ptr<TerrainNav> mesh;std::uint64_t stamp;bool pending;};
     std::map<Key,Entry> cells;
+    std::deque<Key> jobs;
+    std::mutex mutex;
+    std::condition_variable cv;
+    bool stopping=false;
     std::uint64_t stamp=0;
-    explicit Impl(std::filesystem::path p):pack(std::move(p)){}
+    std::thread worker;
+    explicit Impl(std::filesystem::path p):pack(std::move(p)),worker([this]{work();}){}
+    ~Impl(){
+        {std::lock_guard lock(mutex);stopping=true;jobs.clear();}
+        cv.notify_one();
+        worker.join();
+    }
+    void work(){
+        for(;;){
+            Key key;
+            {
+                std::unique_lock lock(mutex);
+                cv.wait(lock,[this]{return stopping||!jobs.empty();});
+                if(stopping)return;
+                key=jobs.front();jobs.pop_front();
+            }
+            std::shared_ptr<TerrainNav> mesh;
+            try{
+                const auto [world,x,y]=key;
+                auto c=load_cell_header(pack,world,x,y);
+                if(c.heights)mesh=std::make_shared<TerrainNav>(*c.heights);
+            }catch(const std::exception&){}
+            {
+                std::lock_guard lock(mutex);
+                auto& e=cells.at(key);
+                e.mesh=std::move(mesh);e.pending=false;
+            }
+        }
+    }
 };
 NavCache::NavCache(std::filesystem::path pack):impl_(std::make_unique<Impl>(std::move(pack))){}
 NavCache::~NavCache()=default;
 unsigned NavCache::path(FormId world,int x,int y,const float* a,const float* b,float* out,unsigned cap){
     if(!world||x<-32768||x>32767||y<-32768||y>32767||!point(a)||!point(b)||!out||cap<2||cap>64)return 0;
     const Impl::Key key{world,x,y};
-    auto& cells=impl_->cells;
-    auto i=cells.find(key);
-    if(i==cells.end()){
-        if(cells.size()>=8){
-            auto oldest=std::min_element(cells.begin(),cells.end(),[](auto& l,auto& r){return l.second.stamp<r.second.stamp;});
-            cells.erase(oldest);
+    std::shared_ptr<TerrainNav> mesh;
+    {
+        std::lock_guard lock(impl_->mutex);
+        auto& cells=impl_->cells;
+        auto i=cells.find(key);
+        if(i==cells.end()){
+            if(cells.size()>=8){
+                auto oldest=cells.end();
+                for(auto it=cells.begin();it!=cells.end();++it)
+                    if(!it->second.pending&&(oldest==cells.end()||it->second.stamp<oldest->second.stamp))oldest=it;
+                if(oldest==cells.end())return 0;
+                cells.erase(oldest);
+            }
+            auto entry=cells.emplace(key,Impl::Entry{nullptr,++impl_->stamp,true}).first;
+            try{impl_->jobs.push_back(key);}catch(...){cells.erase(entry);throw;}
+            impl_->cv.notify_one();
+            return 0;
         }
-        std::unique_ptr<TerrainNav> mesh;
-        try{auto c=load_cell(impl_->pack,world,x,y);if(c.heights)mesh=std::make_unique<TerrainNav>(*c.heights);}catch(const std::exception&){}
-        i=cells.emplace(key,Impl::Entry{std::move(mesh),++impl_->stamp}).first;
+        i->second.stamp=++impl_->stamp;
+        mesh=i->second.mesh;
     }
-    return i->second.mesh?i->second.mesh->path(a,b,out,cap):0;
+    return mesh?mesh->path(a,b,out,cap):0; // only the main-thread caller queries Detour
 }
 }

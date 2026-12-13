@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 use bevy_rapier3d::prelude::*;
 use crate::{actor_drive::ActorDrive, actors::Actor, config::EngineConfig,
-    movement_speeds::ActorMovementSpeeds, oce_session::Observer,
+    movement_speeds::ActorMovementSpeeds, oce_session::{Observer,HostThread},
     physics::{CursorCapture,GROUP_PLAYER,GROUP_WORLD},
     streaming::{ActiveSpace, PendingAssetProfile, TerrainCollider},
     world::components::{ExteriorCellGrid,FormId,StreamingCamera}};
@@ -37,13 +37,14 @@ fn request(observer:&Observer,world:u32,grid:IVec2,start:Vec3,goal:Vec3)->Vec<Ve
     result
 }
 fn walk_patrol(
+    _thread:NonSend<HostThread>,
     time:Res<Time<Fixed>>,on:Res<Enabled>,observer:Option<Res<Observer>>,
     config:Res<EngineConfig>,active:Option<Res<ActiveSpace>>,
     context:ReadRapierContext,terrain:Query<(),With<TerrainCollider>>,
     roots:Query<(&ExteriorCellGrid,&Transform),(Without<Actor>,Without<StreamingCamera>)>,
     cameras:Query<&Transform,(With<StreamingCamera>,Without<Actor>)>,
     mut actors:Query<(Entity,&FormId,&ChildOf,&ActorMovementSpeeds,&mut Patrol,&mut ActorDrive,&mut Transform),
-        (With<Actor>,Without<PendingAssetProfile>,Without<StreamingCamera>,Without<ExteriorCellGrid>)>,
+        (With<Actor>,Without<PendingAssetProfile>,Without<crate::papyrus_plugin::ScriptDisabled>,Without<StreamingCamera>,Without<ExteriorCellGrid>)>,
 ){
     let dt=time.delta_secs().clamp(0.,0.05);
     let observer=observer.as_deref();
@@ -71,7 +72,7 @@ fn walk_patrol(
             goal.x=goal.x.clamp(96.,4000.);goal.z=goal.z.clamp(-4000.,-96.);
             patrol.route=request(observer,world,grid.0,t.translation,goal);
             patrol.index=1;
-            if patrol.route.len()<2{patrol.wait=5.;patrol.route.clear();continue}
+            if patrol.route.len()<2{patrol.wait=1.;patrol.route.clear();continue}
             patrol.returning=!patrol.returning;
         }
         let target=patrol.route[patrol.index];
@@ -82,6 +83,7 @@ fn walk_patrol(
             if patrol.index>=patrol.route.len(){patrol.wait=2.;}
             continue;
         }
+        if !speeds.walk.is_finite()||speeds.walk<=0.{continue}
         let speed=speeds.walk.min(160.);
         if !speed.is_finite()||speed<=0.{continue}
         let direction=delta/distance;let step=(speed*dt).min(distance);
