@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(OpenCreationEngine VERSION 0.4.0 LANGUAGES C CXX)
+project(OpenCreationEngine VERSION 0.5.0 LANGUAGES C CXX)
 include(CTest)
 option(OCE_WITH_RECAST "Compile imported navigation library" ON)
 option(OCE_WITH_NIFLY "Compile imported NIF library" ON)
@@ -123,11 +123,11 @@ if(OCE_WITH_RUNTIME)
   set(ALSOFT_UPDATE_BUILD_VERSION OFF CACHE BOOL "" FORCE)
   set(LIBTYPE SHARED)
   add_subdirectory(sources/openal-soft EXCLUDE_FROM_ALL)
-  add_executable(oce_runtime apps/runtime.cpp engine/physics.cpp engine/audio.cpp engine/conversion.cpp)
+  add_executable(oce_runtime apps/runtime.cpp engine/physics.cpp engine/audio.cpp engine/conversion.cpp engine/process.cpp)
   target_link_libraries(oce_runtime PRIVATE oce_core oce_world SDL3::SDL3-static Jolt OpenAL::OpenAL)
   target_compile_features(oce_runtime PRIVATE cxx_std_20)
   if(OCE_WITH_GAME_DATA)
-    target_sources(oce_runtime PRIVATE engine/cell_preview.cpp)
+    target_sources(oce_runtime PRIVATE engine/cell_preview.cpp engine/render_session.cpp)
     target_link_libraries(oce_runtime PRIVATE oce_data)
   endif()
   if(WIN32)
@@ -139,5 +139,27 @@ if(OCE_WITH_RUNTIME)
     add_test(NAME runtime_physics COMMAND oce_runtime --physics-smoke)
     add_test(NAME runtime_audio COMMAND oce_runtime --audio-smoke)
     set_tests_properties(runtime_audio PROPERTIES ENVIRONMENT "ALSOFT_DRIVERS=null")
+  endif()
+endif()
+
+# Explicit opt-in renderer build; use the pinned workspace and lockfile.
+option(OCE_BUILD_RENDERER "Enable native Rust/Bevy renderer build target" OFF)
+if(OCE_BUILD_RENDERER)
+  if(CMAKE_CROSSCOMPILING)
+    message(FATAL_ERROR "The renderer build is currently desktop-host only")
+  endif()
+  find_program(OCE_RENDER_CARGO cargo REQUIRED)
+  add_custom_target(oce_renderer
+    COMMAND "${OCE_RENDER_CARGO}" +1.98.1 build --locked --release -p engine --bin oce_renderer
+      --target-dir "${CMAKE_BINARY_DIR}/converter-cargo"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/sources/mudcrab"
+    USES_TERMINAL VERBATIM)
+  add_custom_target(oce_renderer_tests
+    COMMAND "${OCE_RENDER_CARGO}" +1.98.1 test --locked -p engine --bin oce_renderer
+      --target-dir "${CMAKE_BINARY_DIR}/converter-cargo"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/sources/mudcrab"
+    USES_TERMINAL VERBATIM)
+  if(TARGET oce_converter AND TARGET oce_runtime AND OCE_WITH_GAME_DATA)
+    add_custom_target(oce_visual DEPENDS oce_runtime oce_converter oce_renderer)
   endif()
 endif()

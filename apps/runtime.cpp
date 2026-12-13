@@ -2,6 +2,7 @@
 #include "oce/runtime.hpp"
 #ifdef OCE_WITH_GAME_DATA
 #include "oce/game_data.hpp"
+#include "oce/render_session.hpp"
 #include <charconv>
 #include <cstring>
 #endif
@@ -21,7 +22,7 @@ void require(bool ok){if(!ok)throw std::runtime_error(SDL_GetError());}
 struct SDLSession {explicit SDLSession(SDL_InitFlags flags){require(SDL_Init(flags));}~SDLSession(){SDL_Quit();}};
 int scene(){
     SDLSession s(SDL_INIT_VIDEO);
-    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("OpenCreationEngine 0.4.0 - synthetic runtime",800,600,0),SDL_DestroyWindow);
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("OpenCreationEngine 0.5.0 - synthetic runtime",800,600,0),SDL_DestroyWindow);
     require(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
     require(bool(renderer));
@@ -63,6 +64,13 @@ int main(int argc,char** argv){
         }
         if(mode=="--audio-smoke"&&argc==2){oce::audio_smoke(true);std::cout<<"OpenAL playback submitted\n";return 0;}
 #ifdef OCE_WITH_GAME_DATA
+        if((mode=="--play-skyrim"&&argc==9)||(mode=="--capture-skyrim"&&argc==10)){
+            SDLSession s(0);
+            oce::render_skyrim(std::filesystem::u8path(argv[2]),std::filesystem::u8path(argv[3]),std::filesystem::u8path(argv[4]),
+                integer<oce::FormId>(argv[5]),integer<int>(argv[6]),integer<int>(argv[7]),argv[8],
+                argc==10?std::filesystem::u8path(argv[9]):std::filesystem::path{});
+            return 0;
+        }
         if(mode=="--worldspaces"&&argc==3){
             for(const auto& w:oce::list_worldspaces(std::filesystem::u8path(argv[2])))std::cout<<w.id<<" "<<w.editor_id<<'\n';
             return 0;
@@ -84,6 +92,6 @@ int main(int argc,char** argv){
             oce::convert_skyrim(std::filesystem::u8path(argv[2]),std::filesystem::u8path(argv[3]),std::filesystem::u8path(argv[4]),argc==6?std::filesystem::u8path(argv[5]):std::filesystem::path{});
             std::cout<<"Converted pack passed full upstream check\n";return 0;
         }
-        std::cerr<<"Usage: oce_runtime [--scene | --physics-smoke | --audio-smoke | --convert-skyrim CONVERTER DATA NEW_SESSION [PLUGINS] | --worldspaces PACK | --records PACK | --cell PACK WORLD X Y | --view-cell PACK WORLD X Y]\n";return 2;
+        std::cerr<<"Usage: oce_runtime [--scene | --physics-smoke | --audio-smoke | --convert-skyrim CONVERTER DATA NEW_SESSION [PLUGINS] | --worldspaces PACK | --records PACK | --cell PACK WORLD X Y | --view-cell PACK WORLD X Y | --play-skyrim RENDERER CONVERTER PACK WORLD X Y PROFILE | --capture-skyrim RENDERER CONVERTER PACK WORLD X Y PROFILE NEW_REPORT_DIR]\n";return 2;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "oce/render_session.hpp"
+#include "oce/process.hpp"
+#include <iostream>
+#include <stdexcept>
+namespace oce {
+namespace fs=std::filesystem;
+void render_skyrim(const fs::path& renderer,const fs::path& converter,const fs::path& pack,
+    FormId world,int x,int y,std::string_view profile,const fs::path& report){
+    if(profile!="low"&&profile!="balanced"&&profile!="high")throw std::invalid_argument("Unknown render profile");
+    if(world==0||x<-32768||x>32767||y<-32768||y>32767)throw std::invalid_argument("Invalid exterior grid");
+    auto backend=fs::canonical(renderer),check=fs::canonical(converter),assets=fs::canonical(pack);
+    if(!fs::is_regular_file(backend)||!fs::is_regular_file(check)||!fs::is_directory(assets))
+        throw std::invalid_argument("Expected renderer, converter and pack directory");
+    // Use the same validated pack and coordinates as the native C++ data module.
+    auto cell=load_cell(assets,world,x,y);
+    if(!report.empty()){
+        auto out=fs::weakly_canonical(fs::absolute(report));
+        if(fs::exists(out)||!fs::is_directory(out.parent_path()))throw std::invalid_argument("Use a new report directory");
+        auto a=assets.begin(),b=out.begin();
+        while(a!=assets.end()&&b!=out.end()&&*a==*b){++a;++b;}
+        if(a==assets.end()||b==out.end())throw std::invalid_argument("Report directory must be separate from pack");
+    }
+    std::cout<<"Starting cell "<<cell.id<<", references="<<cell.references.size()<<", profile="<<profile<<std::endl;
+    run_process({process_path(check),"check",process_path(assets),"--full"});
+    std::vector<std::string> args{process_path(backend),process_path(assets),std::to_string(world),std::to_string(x),std::to_string(y),std::string(profile)};
+    if(!report.empty()){
+        args.push_back("--capture");
+        args.push_back(process_path(fs::absolute(report)));
+    }
+    run_process(args);
+    if(!report.empty()){
+        for(const auto* name:{"benchmark.json","world.png"}){
+            auto file=report/name;
+            if(!fs::is_regular_file(file)||fs::file_size(file)==0)throw std::runtime_error("Capture evidence missing: "+std::string(name));
+        }
+    }
+}
+}

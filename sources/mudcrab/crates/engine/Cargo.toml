@@ -70,3 +70,8 @@ proptest = { version = "1.11", default-features = false, features = ["std"] }
 
 [lints]
 workspace = true
+
+# OpenCreationEngine downstream entry point; upstream engine and license retained.
+[[bin]]
+name = "oce_renderer"
+path = "../../../../renderer/main.rs"
