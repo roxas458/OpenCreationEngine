@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "oce/render_session.hpp"
 #include "oce/process.hpp"
+#include "oce/session_state.hpp"
+#include <SDL3/SDL.h>
+#include <memory>
 #include <iostream>
 #include <stdexcept>
 namespace oce {
@@ -27,6 +30,30 @@ void render_skyrim(const fs::path& renderer,const fs::path& converter,const fs::
     if(!report.empty()){
         args.push_back("--capture");
         args.push_back(process_path(fs::absolute(report)));
+    }
+    if(report.empty()){
+        // In-process interactive runtime. Keep the module loaded until process exit:
+        // the GPU/window backend may retain process-lifetime callbacks.
+        auto* library=SDL_LoadObject(process_path(backend).c_str());
+        if(!library)throw std::runtime_error(std::string("Cannot load renderer library: ")+SDL_GetError());
+        auto abi=reinterpret_cast<OceRuntimeAbi>(SDL_LoadFunction(library,"oce_runtime_abi"));
+        auto run=reinterpret_cast<OceRuntimeRun>(SDL_LoadFunction(library,"oce_runtime_run"));
+        if(!abi||!run||abi()!=OCE_RUNTIME_ABI){
+            SDL_UnloadObject(library);
+            throw std::runtime_error("Renderer ABI mismatch");
+        }
+        SessionState state;
+        auto receive=+[](void* user,const OceSnapshot* snapshot) noexcept {
+            static_cast<SessionState*>(user)->receive(snapshot);
+        };
+        std::vector<const char*> raw;
+        for(std::size_t i=1;i<args.size();++i)raw.push_back(args[i].c_str());
+        const auto result=run(static_cast<uint32_t>(raw.size()),raw.data(),receive,&state);
+        if(result!=0||state.invalid()||!state.latest())
+            throw std::runtime_error("Native runtime did not produce valid state, code="+std::to_string(result));
+        const auto& f=*state.latest();
+        std::cout<<"Runtime final frame="<<f.sequence<<" world="<<f.world<<" interior="<<f.interior<<" player=("<<f.player[0]<<","<<f.player[1]<<","<<f.player[2]<<")"<<std::endl;
+        return;
     }
     run_process(args);
     if(!report.empty()){

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(OpenCreationEngine VERSION 0.5.0 LANGUAGES C CXX)
+project(OpenCreationEngine VERSION 0.6.0 LANGUAGES C CXX)
 include(CTest)
 option(OCE_WITH_RECAST "Compile imported navigation library" ON)
 option(OCE_WITH_NIFLY "Compile imported NIF library" ON)
@@ -72,13 +72,16 @@ if(OCE_BUILD_CONVERTER)
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/sources/mudcrab"
     USES_TERMINAL VERBATIM)
 endif()
-add_library(oce_world STATIC engine/world.cpp)
+add_library(oce_world STATIC engine/world.cpp engine/session_state.cpp)
 target_include_directories(oce_world PUBLIC include)
 target_compile_features(oce_world PUBLIC cxx_std_20)
 if(BUILD_TESTING)
   add_executable(oce_world_tests tests/world_tests.cpp)
   target_link_libraries(oce_world_tests PRIVATE oce_world)
   add_test(NAME world_contracts COMMAND oce_world_tests)
+  add_executable(oce_session_tests tests/session_state_tests.cpp)
+  target_link_libraries(oce_session_tests PRIVATE oce_world)
+  add_test(NAME session_state_contracts COMMAND oce_session_tests)
 endif()
 option(OCE_WITH_GAME_DATA "Read converted Skyrim world database with SQLite" ON)
 if(OCE_WITH_GAME_DATA)
@@ -123,11 +126,11 @@ if(OCE_WITH_RUNTIME)
   set(ALSOFT_UPDATE_BUILD_VERSION OFF CACHE BOOL "" FORCE)
   set(LIBTYPE SHARED)
   add_subdirectory(sources/openal-soft EXCLUDE_FROM_ALL)
-  add_executable(oce_runtime apps/runtime.cpp engine/physics.cpp engine/audio.cpp engine/conversion.cpp engine/process.cpp)
+  add_executable(oce_runtime apps/runtime.cpp physics/diagnostics/jolt_scene.cpp engine/audio.cpp engine/conversion.cpp engine/process.cpp)
   target_link_libraries(oce_runtime PRIVATE oce_core oce_world SDL3::SDL3-static Jolt OpenAL::OpenAL)
   target_compile_features(oce_runtime PRIVATE cxx_std_20)
   if(OCE_WITH_GAME_DATA)
-    target_sources(oce_runtime PRIVATE engine/cell_preview.cpp engine/render_session.cpp)
+    target_sources(oce_runtime PRIVATE engine/cell_preview.cpp renderer/host.cpp)
     target_link_libraries(oce_runtime PRIVATE oce_data)
   endif()
   if(WIN32)
@@ -150,12 +153,14 @@ if(OCE_BUILD_RENDERER)
   endif()
   find_program(OCE_RENDER_CARGO cargo REQUIRED)
   add_custom_target(oce_renderer
-    COMMAND "${OCE_RENDER_CARGO}" +1.98.1 build --locked --release -p engine --bin oce_renderer
+    COMMAND "${OCE_RENDER_CARGO}" +1.98.1 build --locked --release -p engine --lib --bin oce_renderer
       --target-dir "${CMAKE_BINARY_DIR}/converter-cargo"
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/sources/mudcrab"
     USES_TERMINAL VERBATIM)
   add_custom_target(oce_renderer_tests
     COMMAND "${OCE_RENDER_CARGO}" +1.98.1 test --locked -p engine --bin oce_renderer
+      --target-dir "${CMAKE_BINARY_DIR}/converter-cargo"
+    COMMAND "${OCE_RENDER_CARGO}" +1.98.1 test --locked -p engine --lib oce_session::tests
       --target-dir "${CMAKE_BINARY_DIR}/converter-cargo"
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/sources/mudcrab"
     USES_TERMINAL VERBATIM)

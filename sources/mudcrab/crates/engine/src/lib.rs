@@ -124,3 +124,7 @@ pub mod perf_span;
 
 #[cfg(feature = "collision-measure")]
 mod scene_placement_probe;
+
+// Downstream OpenCreationEngine native runtime integration.
+#[path = "../../../../../renderer/session.rs"]
+pub mod oce_session;

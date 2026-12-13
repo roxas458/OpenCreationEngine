@@ -75,3 +75,6 @@ workspace = true
 [[bin]]
 name = "oce_renderer"
 path = "../../../../renderer/main.rs"
+
+[lib]
+crate-type = ["rlib", "cdylib"]

@@ -5,46 +5,8 @@ use color_eyre::eyre::{Result, bail, ensure};
 use engine::config::{ConfigAction, EngineConfig};
 use std::path::Path;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Profile { Low, Balanced, High }
-impl Profile {
-    fn parse(name: &str) -> Result<Self> {
-        match name {
-            "low" => Ok(Self::Low),
-            "balanced" => Ok(Self::Balanced),
-            "high" => Ok(Self::High),
-            _ => bail!("expected low, balanced or high"),
-        }
-    }
-    fn budgets(self) -> (&'static str, &'static str, &'static str, &'static str, &'static str, &'static str) {
-        // radius, estimated streaming MiB, backlog, uploads MiB/frame, scene jobs, grass cache MiB
-        match self {
-            Self::Low => ("1", "768", "64", "4", "8", "16"),
-            Self::Balanced => ("2", "1536", "128", "8", "16", "32"),
-            Self::High => ("3", "3072", "256", "16", "32", "64"),
-        }
-    }
-}
-fn options(pack: &str, world: u32, x: i32, y: i32, profile: Profile) -> Vec<String> {
-    let (radius, memory, backlog, upload, jobs, grass) = profile.budgets();
-    let mut args = vec![
-        "--assets".to_owned(), pack.to_owned(),
-        "--worldspace".to_owned(), world.to_string(),
-        "--grid-x".to_owned(), x.to_string(),
-        "--grid-y".to_owned(), y.to_string(),
-    ];
-    args.extend([
-        "--run-label", "OpenCreationEngine 0.5.0",
-        "--adaptive-streaming", "--stream-radius", radius,
-        "--streaming-memory-mib", memory, "--max-streaming-backlog", backlog,
-        "--max-upload-mib-per-frame", upload, "--max-scene-loads", jobs,
-        "--grass-cache-mib", grass,
-    ].into_iter().map(str::to_owned));
-    if profile == Profile::Low {
-        args.extend(["--no-grass", "--no-tree-lod", "--no-object-lod"].into_iter().map(str::to_owned));
-    }
-    args
-}
+mod profiles;
+use profiles::{Profile,options};
 fn arguments(input: &[String]) -> Result<Vec<String>> {
     ensure!(input.len() == 5 || input.len() == 7,
         "usage: oce_renderer PACK WORLD_ID GRID_X GRID_Y PROFILE [--capture NEW_REPORT_DIR]");
@@ -81,7 +43,7 @@ fn main() -> Result<()> {
     color_eyre::install()?;
     let input: Vec<String> = std::env::args().skip(1).collect();
     if input.len() == 1 && input[0] == "--version" {
-        println!("OpenCreationEngine renderer 0.5.0 (Mudcrab/Bevy backend)");
+        println!("OpenCreationEngine renderer 0.6.0 (Mudcrab/Bevy backend)");
         return Ok(());
     }
     if input.len() == 1 && input[0] == "--help" {

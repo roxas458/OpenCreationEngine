@@ -327,7 +327,12 @@ fn open_world_catalogs_serial(
 }
 
 /// Prepare the selected world or fixture and run the engine with its available optional resources.
-pub fn run(mut config: EngineConfig) -> Result<()> {
+pub fn run(config: EngineConfig) -> Result<()> {
+    run_with_oce_observer(config, None)
+}
+
+/// Downstream OCE host receives authoritative state on the main schedule.
+pub fn run_with_oce_observer(mut config: EngineConfig, observer: Option<crate::oce_session::Observer>) -> Result<()> {
     validate_fixture_selection(&config)?;
     // Before any asset or database file opens: macOS starts the engine with a soft limit of 256.
     crate::open_file_limit::raise_and_report();
@@ -931,6 +936,10 @@ pub fn run(mut config: EngineConfig) -> Result<()> {
         .world()
         .resource::<crate::nif_material::MissingNifAlphaData>()
         .clone();
+    if let Some(observer) = observer {
+        app.insert_resource(observer)
+            .add_systems(bevy::app::Last, crate::oce_session::publish_snapshot);
+    }
     let exit = app.run();
     drop(app);
     missing_nif_alpha.report();
