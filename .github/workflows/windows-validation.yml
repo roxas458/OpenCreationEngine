@@ -1,4 +1,4 @@
-name: OCE 0.8.0 Windows integration validation
+name: OCE 0.9.0 manual Windows full validation
 on:
   workflow_dispatch:
 permissions:
@@ -6,15 +6,20 @@ permissions:
 jobs:
   integration:
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Audit tracked sources
+      - name: Static source audit
         run: python tools/audit_sources.py
-      - name: Rust toolchain
-        run: rustup toolchain install stable --profile minimal
+      - name: Verify repository integration
+        run: python tools/check_integration.py
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.98.1 --profile minimal
       - name: Install SQLite development library
         shell: pwsh
         run: |
@@ -22,8 +27,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Configure C++ and Rust
         shell: pwsh
-        run: cmake -S . -B build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
-      - name: Build
+        run: cmake -S . -B build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md -DOCE_BUILD_RENDERER=ON -DOCE_BUILD_CONVERTER=ON
+      - name: Build native host and C++ tests
         run: cmake --build build --config Release --parallel 2
-      - name: Tests
+      - name: Native tests
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Compile real renderer and converter and check ABI
+        run: cmake --build build --config Release --target oce_verify_runtime --parallel 1
+      - name: Rust renderer and gameplay contracts
+        run: cmake --build build --config Release --target oce_renderer_tests --parallel 1

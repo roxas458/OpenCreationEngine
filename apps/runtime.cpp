@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "oce/runtime.hpp"
+#include "oce/runtime_state.h"
+#include "oce/process.hpp"
 #ifdef OCE_WITH_GAME_DATA
 #include "oce/game_data.hpp"
 #include "oce/render_session.hpp"
@@ -20,9 +22,10 @@ template<class T> T integer(const char* raw){T v{};auto end=raw+std::strlen(raw)
 #endif
 void require(bool ok){if(!ok)throw std::runtime_error(SDL_GetError());}
 struct SDLSession {explicit SDLSession(SDL_InitFlags flags){require(SDL_Init(flags));}~SDLSession(){SDL_Quit();}};
+#ifdef OCE_WITH_DIAGNOSTICS
 int scene(){
     SDLSession s(SDL_INIT_VIDEO);
-    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("OpenCreationEngine 0.8.0 - synthetic runtime",800,600,0),SDL_DestroyWindow);
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("OpenCreationEngine 0.9.0 - synthetic runtime",800,600,0),SDL_DestroyWindow);
     require(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
     require(bool(renderer));
@@ -50,10 +53,23 @@ int scene(){
     }
     return 0;
 }
+#endif
 }
 int main(int argc,char** argv){
     try{
-        const std::string_view mode=argc>1?argv[1]:"--scene";
+        const std::string_view mode=argc>1?argv[1]:"--help";
+        if(mode=="--probe-renderer"&&argc==3){
+            SDLSession s(0);
+            auto path=oce::process_path(std::filesystem::canonical(std::filesystem::u8path(argv[2])));
+            std::unique_ptr<SDL_SharedObject,decltype(&SDL_UnloadObject)> lib(SDL_LoadObject(path.c_str()),SDL_UnloadObject);
+            require(bool(lib));
+            auto abi=reinterpret_cast<OceRuntimeAbi>(SDL_LoadFunction(lib.get(),"oce_runtime_abi"));
+            auto run=reinterpret_cast<OceRuntimeRun>(SDL_LoadFunction(lib.get(),"oce_runtime_run"));
+            if(!abi||!run||abi()!=OCE_RUNTIME_ABI||run(0,nullptr,nullptr,nullptr,nullptr)!=2)
+                throw std::runtime_error("Renderer ABI probe failed");
+            std::cout<<"Renderer ABI "<<abi()<<" exports OK\n";return 0;
+        }
+#ifdef OCE_WITH_DIAGNOSTICS
         if(mode=="--scene"&&argc<=2)return scene();
         if(mode=="--physics-smoke"&&argc==2){
             oce::Physics p;
@@ -63,6 +79,7 @@ int main(int argc,char** argv){
             std::cout<<"Settled y="<<end.y<<'\n';return 0;
         }
         if(mode=="--audio-smoke"&&argc==2){oce::audio_smoke(true);std::cout<<"OpenAL playback submitted\n";return 0;}
+#endif
 #ifdef OCE_WITH_GAME_DATA
         if((mode=="--play-skyrim"&&argc==9)||(mode=="--capture-skyrim"&&argc==10)){
             SDLSession s(0);
@@ -92,6 +109,6 @@ int main(int argc,char** argv){
             oce::convert_skyrim(std::filesystem::u8path(argv[2]),std::filesystem::u8path(argv[3]),std::filesystem::u8path(argv[4]),argc==6?std::filesystem::u8path(argv[5]):std::filesystem::path{});
             std::cout<<"Converted pack passed full upstream check\n";return 0;
         }
-        std::cerr<<"Usage: oce_runtime [--scene | --physics-smoke | --audio-smoke | --convert-skyrim CONVERTER DATA NEW_SESSION [PLUGINS] | --worldspaces PACK | --records PACK | --cell PACK WORLD X Y | --view-cell PACK WORLD X Y | --play-skyrim RENDERER_LIBRARY CONVERTER PACK WORLD X Y PROFILE | --capture-skyrim RENDERER CONVERTER PACK WORLD X Y PROFILE NEW_REPORT_DIR]\n";return 2;
+        std::cerr<<"Usage: oce_runtime [--probe-renderer LIBRARY | --scene | --physics-smoke | --audio-smoke | --convert-skyrim CONVERTER DATA NEW_SESSION [PLUGINS] | --worldspaces PACK | --records PACK | --cell PACK WORLD X Y | --view-cell PACK WORLD X Y | --play-skyrim RENDERER_LIBRARY CONVERTER PACK WORLD X Y PROFILE | --capture-skyrim RENDERER CONVERTER PACK WORLD X Y PROFILE NEW_REPORT_DIR]\n";return 2;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }
