@@ -16,5 +16,6 @@ public:
 };
 void audio_smoke(bool play=false);
 void convert_skyrim(const std::filesystem::path& converter,const std::filesystem::path& data,
-                    const std::filesystem::path& session);
+                    const std::filesystem::path& session,
+                    const std::filesystem::path& plugins={});
 }

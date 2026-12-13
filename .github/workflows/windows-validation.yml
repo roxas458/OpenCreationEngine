@@ -1,4 +1,4 @@
-name: OCE 0.3.0 Windows integration validation
+name: OCE 0.4.0 Windows integration validation
 on:
   workflow_dispatch:
 permissions:
@@ -15,8 +15,14 @@ jobs:
         run: python tools/audit_sources.py
       - name: Rust toolchain
         run: rustup toolchain install stable --profile minimal
+      - name: Install SQLite development library
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install sqlite3:x64-windows-static-md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Configure C++ and Rust
-        run: cmake -S . -B build -A x64
+        shell: pwsh
+        run: cmake -S . -B build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
       - name: Build
         run: cmake --build build --config Release --parallel 2
       - name: Tests

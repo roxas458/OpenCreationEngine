@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "oce/runtime.hpp"
+#ifdef OCE_WITH_GAME_DATA
+#include "oce/game_data.hpp"
+#include <charconv>
+#include <cstring>
+#endif
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <iostream>
@@ -9,11 +14,14 @@
 #include <algorithm>
 #include <cmath>
 namespace {
+#ifdef OCE_WITH_GAME_DATA
+template<class T> T integer(const char* raw){T v{};auto end=raw+std::strlen(raw);auto r=std::from_chars(raw,end,v);if(r.ec!=std::errc{}||r.ptr!=end)throw std::invalid_argument("Invalid decimal integer");return v;}
+#endif
 void require(bool ok){if(!ok)throw std::runtime_error(SDL_GetError());}
 struct SDLSession {explicit SDLSession(SDL_InitFlags flags){require(SDL_Init(flags));}~SDLSession(){SDL_Quit();}};
 int scene(){
     SDLSession s(SDL_INIT_VIDEO);
-    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("OpenCreationEngine 0.3.0 - synthetic runtime",800,600,0),SDL_DestroyWindow);
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("OpenCreationEngine 0.4.0 - synthetic runtime",800,600,0),SDL_DestroyWindow);
     require(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
     require(bool(renderer));
@@ -54,11 +62,28 @@ int main(int argc,char** argv){
             std::cout<<"Settled y="<<end.y<<'\n';return 0;
         }
         if(mode=="--audio-smoke"&&argc==2){oce::audio_smoke(true);std::cout<<"OpenAL playback submitted\n";return 0;}
-        if(mode=="--convert-skyrim"&&argc==5){
+#ifdef OCE_WITH_GAME_DATA
+        if(mode=="--worldspaces"&&argc==3){
+            for(const auto& w:oce::list_worldspaces(std::filesystem::u8path(argv[2])))std::cout<<w.id<<" "<<w.editor_id<<'\n';
+            return 0;
+        }
+        if(mode=="--records"&&argc==3){
+            for(const auto& row:oce::record_counts(std::filesystem::u8path(argv[2])))std::cout<<row.type<<" "<<row.count<<'\n';
+            return 0;
+        }
+        if((mode=="--cell"||mode=="--view-cell")&&argc==6){
+            auto cell=oce::load_cell(std::filesystem::u8path(argv[2]),integer<oce::FormId>(argv[3]),integer<int>(argv[4]),integer<int>(argv[5]));
+            auto world=oce::instantiate_cell(cell);
+            std::cout<<"cell="<<cell.id<<" entities="<<world.entities().size()<<" heights="<<(cell.heights?cell.heights->size():0)<<'\n';
+            if(mode=="--view-cell")oce::preview_cell(cell);
+            return 0;
+        }
+#endif
+        if(mode=="--convert-skyrim"&&(argc==5||argc==6)){
             SDLSession s(0);
-            oce::convert_skyrim(std::filesystem::u8path(argv[2]),std::filesystem::u8path(argv[3]),std::filesystem::u8path(argv[4]));
+            oce::convert_skyrim(std::filesystem::u8path(argv[2]),std::filesystem::u8path(argv[3]),std::filesystem::u8path(argv[4]),argc==6?std::filesystem::u8path(argv[5]):std::filesystem::path{});
             std::cout<<"Converted pack passed full upstream check\n";return 0;
         }
-        std::cerr<<"Usage: oce_runtime [--scene | --physics-smoke | --audio-smoke | --convert-skyrim CONVERTER DATA NEW_SESSION]\n";return 2;
+        std::cerr<<"Usage: oce_runtime [--scene | --physics-smoke | --audio-smoke | --convert-skyrim CONVERTER DATA NEW_SESSION [PLUGINS] | --worldspaces PACK | --records PACK | --cell PACK WORLD X Y | --view-cell PACK WORLD X Y]\n";return 2;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

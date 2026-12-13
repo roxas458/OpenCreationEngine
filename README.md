@@ -2,16 +2,10 @@
 
 Independent open-source multi-game engine reimplementation, targeting Skyrim Special Edition first.
 
-**0.3.0 — Unified Native Runtime (development).**
+**0.4.0 — Unified Game Data & World Loading (development).**
 
-Ten attributed upstream source snapshots reside in sources/. OpenMW format detection, Recast and nifly diagnostics, and the C++/Rust bridge are retained. The new native runtime target links SDL3, Jolt and OpenAL Soft and provides a synthetic scene and converter integration. No playable Skyrim runtime is claimed.
+Ten attributed upstream source snapshots reside in sources/. The root C++/Rust build combines native subsystem adapters. The Skyrim data path uses the pinned converter and a native read-only SQLite world loader, including exterior CELL/WRLD, LAND and reference diagnostics. A 2D cell preview and loose NIF geometry extraction are provided; no playable Skyrim or textured world rendering is claimed.
 
-See [runtime documentation](docs/runtime-0.3.0.md), [integration audit](docs/integration-0.2.0.md) and [source registry](docs/sources.json).
+See [game data documentation](docs/game-data-0.4.0.md), [native runtime](docs/runtime-0.3.0.md), [integration audit](docs/integration-0.2.0.md), and [source registry](docs/sources.json).
 
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
-```
-
-Builds are manual. New code is GPL-3.0-or-later; upstream code retains its original terms (THIRD_PARTY.md). No proprietary game assets are required for synthetic tests.
+Build manually with CMake, C++20, Cargo and SQLite development libraries. See the platform instructions in the game data documentation. Run CTest after building. No new build or retail validation has been completed. New code GPL-3.0-or-later; upstream licenses remain intact (THIRD_PARTY.md).

@@ -20,7 +20,7 @@ void run(const std::vector<std::string>& args){
     if(!ok||code!=0)throw std::runtime_error("Converter failed, exit="+std::to_string(code));
 }
 }
-void convert_skyrim(const fs::path& executable,const fs::path& data,const fs::path& session){
+void convert_skyrim(const fs::path& executable,const fs::path& data,const fs::path& session,const fs::path& plugins){
     const auto converter=fs::canonical(executable),input=fs::canonical(data);
     if(!fs::is_regular_file(converter)||!fs::is_directory(input)||!fs::is_regular_file(input/"Skyrim.esm"))
         throw std::invalid_argument("Expected converter executable and Skyrim Data directory");
@@ -30,7 +30,13 @@ void convert_skyrim(const fs::path& executable,const fs::path& data,const fs::pa
     if(i==input.end()||o==output.end())throw std::invalid_argument("Session must be separate from game Data");
     if(!fs::create_directory(output))throw std::invalid_argument("Use a new session directory with an existing parent");
     const auto pack=output/"pack";
-    run({utf8(converter),utf8(input),utf8(pack),"--record-reader","inhouse","--fail-fast","--report-json",utf8(output/"conversion.json")});
+    std::vector<std::string> args{utf8(converter),utf8(input),utf8(pack),"--record-reader","inhouse","--fail-fast","--report-json",utf8(output/"conversion.json")};
+    if(!plugins.empty()){
+        auto selected=fs::canonical(plugins);
+        if(!fs::is_regular_file(selected))throw std::invalid_argument("Invalid plugin list");
+        args.push_back("--plugins-file");args.push_back(utf8(selected));
+    }
+    run(args);
     run({utf8(converter),"check",utf8(pack),"--full"});
     Resources checked(pack);
     // Require the upstream conversion report as well as a successful integrity check.

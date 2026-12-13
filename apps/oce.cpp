@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "oce/core.hpp"
+#include "oce/mesh.hpp"
 #include <iostream>
 #include <string_view>
 #include <exception>
@@ -17,12 +18,18 @@ int main(int argc,char** argv) {
         }
 #endif
 #ifdef OCE_WITH_NIFLY
+        if(argc==3 && std::string_view(argv[1])=="mesh-nif") {
+            auto meshes=oce::read_nif_geometry(std::filesystem::u8path(argv[2]));
+            std::size_t vertices=0,triangles=0;
+            for(const auto& mesh:meshes){vertices+=mesh.vertices.size();triangles+=mesh.triangles.size();}
+            std::cout<<"shapes="<<meshes.size()<<" vertices="<<vertices<<" triangles="<<triangles<<'\n';return 0;
+        }
         if(argc==3 && std::string_view(argv[1])=="inspect-nif") {
             bool valid=oce::inspect_nif(argv[2]); std::cout<<(valid?"valid":"invalid")<<'\n';
             return valid?0:1;
         }
 #endif
-        std::cerr<<"Usage: oce inspect-plugin GAME FILE BRIDGE | nav-smoke | inspect-nif FILE\n";
+        std::cerr<<"Usage: oce inspect-plugin GAME FILE BRIDGE | nav-smoke | inspect-nif FILE | mesh-nif FILE\n";
         return 2;
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }
