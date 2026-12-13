@@ -2466,6 +2466,9 @@ fn spawn_cell(
                         crate::actor_animation::ActorClips::load(asset_server, plan.actor.sex),
                         crate::actor_drive::ActorDrive::default(),
                     ));
+                    if !reference.starts_dead && terrain_grid.is_some() {
+                        entity.insert(crate::oce_patrol::Patrol::default());
+                    }
                 } else if reference.starts_dead {
                     // No death pose or ragdoll exists yet. A placed corpse keeps its bind
                     // pose; a standing idle loop would make it look alive.

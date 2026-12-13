@@ -7,7 +7,7 @@ use crate::{config::{ConfigAction, EngineConfig}, physics::{MoveMode,PlayerBody}
 use bevy::prelude::*;
 use std::{ffi::{c_char,c_void,CStr}, panic::{catch_unwind,AssertUnwindSafe}, sync::atomic::{AtomicBool,Ordering}};
 use color_eyre::eyre::{Result,ensure,bail};
-const ABI:u32=1;
+const ABI:u32=2;
 static STARTED:AtomicBool=AtomicBool::new(false);
 #[repr(C)]
 #[derive(Clone,Copy,Debug)]
@@ -16,12 +16,14 @@ pub struct Snapshot {
     pub sequence:u64, pub flags:u32, pub reserved:u32,
     pub player:[f64;3],pub camera:[f64;3],
 }
+pub type NavCallback=unsafe extern "C" fn(*mut c_void,u32,i32,i32,*const f32,*const f32,*mut f32,u32)->u32;
 pub type Callback=unsafe extern "C" fn(*mut c_void,*const Snapshot);
 #[derive(Resource)]
 pub struct Observer {
     callback:Callback,
+    pub(crate) navigation:Option<NavCallback>,
     // Address is carried on the main schedule. Never dereferenced by Rust.
-    user:usize,
+    pub(crate) user:usize,
     sequence:u64,
 }
 fn position(v:Vec3,origin:IVec2,interior:bool)->[f64;3]{
@@ -62,7 +64,7 @@ unsafe fn read_args(argc:u32,argv:*const *const c_char)->Result<Vec<String>>{
         Ok(unsafe{CStr::from_ptr(ptr)}.to_str()?.to_owned())
     }).collect()
 }
-fn run(args:Vec<String>,callback:Callback,user:usize)->Result<()>{
+fn run(args:Vec<String>,callback:Callback,navigation:Option<NavCallback>,user:usize)->Result<()>{
     let path=std::path::Path::new(&args[0]).canonicalize()?;
     ensure!(path.join("skyrim_world.db").is_file(),"world database missing");
     let world:u32=args[1].parse()?;
@@ -75,18 +77,18 @@ fn run(args:Vec<String>,callback:Callback,user:usize)->Result<()>{
     // Winit event loops are generally one-shot; never retry inside this process.
     ensure!(!STARTED.swap(true,Ordering::AcqRel),"runtime already started; restart process");
     color_eyre::install()?;
-    crate::app::run_with_oce_observer(*config,Some(Observer{callback,user,sequence:0}))
+    crate::app::run_with_oce_observer(*config,Some(Observer{callback,navigation,user,sequence:0}))
 }
 /// # Safety
 /// argv must contain argc readable NUL-terminated UTF-8 strings. Callback must
 /// not unwind, block indefinitely or retain the snapshot pointer. The callback
 /// and user context remain valid until this synchronous main-thread call ends.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn oce_runtime_run(argc:u32,argv:*const *const c_char,callback:Option<Callback>,user:*mut c_void)->i32{
+pub unsafe extern "C" fn oce_runtime_run(argc:u32,argv:*const *const c_char,callback:Option<Callback>,navigation:Option<NavCallback>,user:*mut c_void)->i32{
     let Some(callback)=callback else{return 2};
     match catch_unwind(AssertUnwindSafe(||{
         let args=unsafe{read_args(argc,argv)}?;
-        run(args,callback,user as usize)
+        run(args,callback,navigation,user as usize)
     })){
         Ok(Ok(()))=>0,
         Ok(Err(e))=>{eprintln!("OCE runtime: {e:?}");1},

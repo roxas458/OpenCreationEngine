@@ -2,10 +2,10 @@
 
 Independent open-source multi-game engine reimplementation, targeting Skyrim Special Edition first.
 
-**0.6.0 — Unified Physics, Character & Runtime Integration (development).**
+**0.7.0 — Unified NPC, Animation & AI Systems (development).**
 
-Ten attributed upstream projects remain under sources/. The interactive Skyrim runtime now has an in-process Rust library entry point with a versioned player/camera state callback into C++. The existing Bevy/wgpu and Rapier systems own world simulation; Jolt is diagnostic-only. Converter and benchmark capture remain separate tools. Third-person camera and complete gameplay state integration are not implemented yet.
+The in-process native runtime uses imported actor catalogs, skeletal animation, Bevy/wgpu and Rapier. The versioned C++/Rust ABI now includes an optional Recast/Detour terrain navigation provider. Experimental local NPC patrol (F7) and third-person follow camera (F6) are integrated at source level. No full AI package system, visible player avatar, or playable Skyrim claim.
 
-See [runtime integration](docs/runtime-0.6.0.md), [rendering](docs/rendering-0.5.0.md), [game data](docs/game-data-0.4.0.md), [source registry](docs/sources.json) and [THIRD_PARTY.md](THIRD_PARTY.md).
+See [0.7.0 runtime integration](docs/runtime-0.7.0.md), [0.6.0 runtime](docs/runtime-0.6.0.md), [rendering](docs/rendering-0.5.0.md), [game data](docs/game-data-0.4.0.md), [source registry](docs/sources.json), [THIRD_PARTY.md](THIRD_PARTY.md).
 
-No automatic compilation; no new build or retail validation has been completed. Use locally owned game data. New code GPL-3.0-or-later; upstream licenses preserved.
+No automatic compilation; no new desktop build or retail validation completed. Supply legally owned game assets locally. Original upstream licenses and attribution remain intact.

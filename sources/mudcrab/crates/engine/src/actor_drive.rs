@@ -231,7 +231,7 @@ fn select_actor_gait(
 /// Moves each driven actor along its facing by `speed * dt`.
 fn translate_driven_actors(
     time: Res<Time>,
-    mut actors: Query<(&ActorDrive, &mut Transform), Without<PendingAssetProfile>>,
+    mut actors: Query<(&ActorDrive, &mut Transform), (Without<PendingAssetProfile>, Without<crate::oce_patrol::Patrol>)>,
 ) {
     let delta = time.delta_secs();
     for (drive, mut transform) in &mut actors {

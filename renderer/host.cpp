@@ -2,6 +2,9 @@
 #include "oce/render_session.hpp"
 #include "oce/process.hpp"
 #include "oce/session_state.hpp"
+#ifdef OCE_WITH_RECAST
+#include "oce/navigation.hpp"
+#endif
 #include <SDL3/SDL.h>
 #include <memory>
 #include <iostream>
@@ -42,13 +45,29 @@ void render_skyrim(const fs::path& renderer,const fs::path& converter,const fs::
             SDL_UnloadObject(library);
             throw std::runtime_error("Renderer ABI mismatch");
         }
-        SessionState state;
+        struct HostState {
+            SessionState state;
+#ifdef OCE_WITH_RECAST
+            NavCache nav;
+            explicit HostState(const fs::path& pack):nav(pack){}
+#else
+            explicit HostState(const fs::path&){}
+#endif
+        } context(assets);
         auto receive=+[](void* user,const OceSnapshot* snapshot) noexcept {
-            static_cast<SessionState*>(user)->receive(snapshot);
+            static_cast<HostState*>(user)->state.receive(snapshot);
         };
+        OceNavPath navigate=nullptr;
+#ifdef OCE_WITH_RECAST
+        navigate=+[](void* user,uint32_t world,int32_t x,int32_t y,const float* a,const float* b,float* out,uint32_t cap) noexcept ->uint32_t {
+            try{return static_cast<HostState*>(user)->nav.path(world,x,y,a,b,out,cap);}
+            catch(...){return 0;}
+        };
+#endif
+        auto& state=context.state;
         std::vector<const char*> raw;
         for(std::size_t i=1;i<args.size();++i)raw.push_back(args[i].c_str());
-        const auto result=run(static_cast<uint32_t>(raw.size()),raw.data(),receive,&state);
+        const auto result=run(static_cast<uint32_t>(raw.size()),raw.data(),receive,navigate,&context);
         if(result!=0||state.invalid()||!state.latest())
             throw std::runtime_error("Native runtime did not produce valid state, code="+std::to_string(result));
         const auto& f=*state.latest();

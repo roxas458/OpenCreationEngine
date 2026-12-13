@@ -128,3 +128,8 @@ mod scene_placement_probe;
 // Downstream OpenCreationEngine native runtime integration.
 #[path = "../../../../../renderer/session.rs"]
 pub mod oce_session;
+
+#[path = "../../../../../ai/patrol.rs"]
+pub mod oce_patrol;
+#[path = "../../../../../renderer/third_person.rs"]
+pub mod oce_camera;

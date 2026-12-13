@@ -938,6 +938,7 @@ pub fn run_with_oce_observer(mut config: EngineConfig, observer: Option<crate::o
         .clone();
     if let Some(observer) = observer {
         app.insert_resource(observer)
+            .add_plugins(crate::oce_patrol::PatrolPlugin)
             .add_systems(bevy::app::Last, crate::oce_session::publish_snapshot);
     }
     let exit = app.run();

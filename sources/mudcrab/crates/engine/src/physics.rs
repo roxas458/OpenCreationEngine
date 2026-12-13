@@ -1213,6 +1213,7 @@ impl Plugin for PlayerControlsPlugin {
         register_move_mode_effect(app.world_mut());
         app.add_plugins((PhysicsCorePlugin, crate::focus_pause::FocusPausePlugin))
             .init_resource::<MoveMode>()
+            .init_resource::<crate::oce_camera::ThirdPerson>()
             .init_resource::<WalkIntent>()
             .init_resource::<SprintLatch>()
             .init_resource::<WalkViewPose>()
@@ -1239,6 +1240,7 @@ impl Plugin for PlayerControlsPlugin {
                     toggle_mode_system.run_if(console_closed),
                     sync_player_capsule_to_tuning,
                     walk_camera_follow_system,
+                    crate::oce_camera::update_view,
                     overlay_system,
                 )
                     .chain()
