@@ -1,0 +1,72 @@
+[
+  {
+    "directory": "sources/openmw",
+    "repository": "OpenMW/openmw",
+    "revision": "14494349d01be8e809ef58c27fb570a9a6d4dd53",
+    "license": "GPL-3.0; file-level notices",
+    "role": "World, RPG and ESM4/BSA"
+  },
+  {
+    "directory": "sources/mudcrab",
+    "repository": "Mudcrab-Team/mudcrab",
+    "revision": "39c377b80e458a3fa6af994ea92ac1874a0f3b8a",
+    "license": "GPL-3.0-or-later",
+    "role": "Skyrim resource conversion and rendering"
+  },
+  {
+    "directory": "sources/actualopenskyrim",
+    "repository": "Force67/actualopenskyrim",
+    "revision": "7712331b593ca06ec23768e62d5447608db5189a",
+    "license": "GPL-3.0",
+    "role": "Creation Engine behavior and native libraries"
+  },
+  {
+    "directory": "sources/openskyrim",
+    "repository": "maximegmd/OpenSkyrim",
+    "revision": "2d1ab93a17f21e59337a3711a484291f39244799",
+    "license": "GPL-3.0-or-later",
+    "role": "Additional Skyrim engine research"
+  },
+  {
+    "directory": "sources/tes3mp",
+    "repository": "TES3MP/TES3MP",
+    "revision": "49be5b6405d6ab427e06ed350cf76c715a1f3bdd",
+    "license": "GPL-3.0; file-level notices",
+    "role": "Multiplayer and game-state networking"
+  },
+  {
+    "directory": "sources/nifly",
+    "repository": "ousnius/nifly",
+    "revision": "108d7d6168aae5dbbc4bd7169b70fbdc8fa5f515",
+    "license": "GPL-3.0",
+    "role": "NIF mesh loading"
+  },
+  {
+    "directory": "sources/jolt",
+    "repository": "jrouwe/JoltPhysics",
+    "revision": "c7e6431b4af59fddd451d00f927eef6886bd75b5",
+    "license": "MIT",
+    "role": "Physics"
+  },
+  {
+    "directory": "sources/recast",
+    "repository": "recastnavigation/recastnavigation",
+    "revision": "9f4ce64458dfae86e1239c525ddc219c4e9e06f1",
+    "license": "Zlib",
+    "role": "Navigation"
+  },
+  {
+    "directory": "sources/sdl",
+    "repository": "libsdl-org/SDL",
+    "revision": "9a8de4ad52eb405b8a42fb15ed78b64d435c37e0",
+    "license": "Zlib",
+    "role": "Platform and input"
+  },
+  {
+    "directory": "sources/openal-soft",
+    "repository": "kcat/openal-soft",
+    "revision": "95095b698085511701c9d77b0f2f4df49b2597a8",
+    "license": "LGPL-2.0-or-later; HRTF Apache-2.0",
+    "role": "Audio"
+  }
+]
