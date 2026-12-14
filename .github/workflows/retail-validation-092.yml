@@ -1,0 +1,14 @@
+name: OCE 0.9.2 Windows x64 retail validation package
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/validation/0.9.2-request.txt'
+permissions:
+  contents: read
+jobs:
+  validation:
+    uses: ./.github/workflows/windows-validation.yml
+    with:
+      package: true

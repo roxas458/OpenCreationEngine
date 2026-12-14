@@ -1,13 +1,18 @@
-name: OCE 0.9.1 manual Windows full validation
+name: OCE 0.9.2 manual Windows full validation
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      package:
+        type: boolean
+        default: false
+    
 permissions:
   contents: read
 jobs:
   integration:
     runs-on: windows-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     env:
       CARGO_BUILD_JOBS: "2"
       CARGO_INCREMENTAL: "0"
@@ -24,11 +29,16 @@ jobs:
       - name: Install SQLite development library
         shell: pwsh
         run: |
-          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install sqlite3:x64-windows-static-md
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install sqlite3:x64-windows-static-md --no-binarycaching
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Configure C++ and Rust
         shell: pwsh
-        run: cmake -S . -B build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md -DOCE_BUILD_RENDERER=ON -DOCE_BUILD_CONVERTER=ON
+        run: |
+          $prefix = Join-Path $env:VCPKG_INSTALLATION_ROOT 'installed/x64-windows-static-md'
+          $sqlite = Join-Path $prefix 'lib/sqlite3.lib'
+          if (!(Test-Path $sqlite)) { throw "Release SQLite missing: $sqlite" }
+          cmake -S . -B build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static-md "-DSQLite3_LIBRARY=$sqlite" "-DSQLite3_INCLUDE_DIR=$prefix/include" -DOCE_BUILD_RENDERER=ON -DOCE_BUILD_CONVERTER=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build native host and C++ tests
         run: cmake --build build --config Release --parallel 2
       - name: Native tests
@@ -37,3 +47,26 @@ jobs:
         run: cmake --build build --config Release --target oce_verify_runtime --parallel 1
       - name: Rust renderer and gameplay contracts
         run: cmake --build build --config Release --target oce_renderer_tests --parallel 1
+
+      - name: Prepare corresponding source and Windows package
+        if: ${{ inputs.package }}
+        shell: pwsh
+        run: |
+          ./packaging/windows/Package-OCE.ps1 -BuildDir build -OutputDir "$env:RUNNER_TEMP/oce-package"
+      - name: Upload corresponding source
+        if: ${{ inputs.package }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCreationEngine-0.9.2-corresponding-source
+          path: ${{ runner.temp }}/oce-package/source/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Windows x64 package
+        if: ${{ inputs.package }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenCreationEngine-0.9.2-Windows-x64
+          path: ${{ runner.temp }}/oce-package/bin/
+          if-no-files-found: error
+          retention-days: 30
