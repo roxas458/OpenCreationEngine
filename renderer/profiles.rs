@@ -29,7 +29,7 @@ pub fn options(pack: &str, world: u32, x: i32, y: i32, profile: Profile) -> Vec<
         "--grid-y".to_owned(), y.to_string(),
     ];
     args.extend([
-        "--run-label", "OpenCreationEngine 0.9.1",
+        "--run-label", "OpenCreationEngine 0.9.2",
         "--adaptive-streaming", "--stream-radius", radius,
         "--streaming-memory-mib", memory, "--max-streaming-backlog", backlog,
         "--max-upload-mib-per-frame", upload, "--max-scene-loads", jobs,

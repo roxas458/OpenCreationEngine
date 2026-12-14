@@ -37,6 +37,9 @@ int main(){
         db.reset();
         require(oce::list_worldspaces(root).size()==1);
         require(oce::record_counts(root).size()==2);
+        auto grids=oce::list_land_cells(root,60);
+        require(grids.size()==1&&grids[0].x==2&&grids[0].y==-3);
+        require(oce::list_land_cells(root,999).empty());
         auto header=oce::load_cell_header(root,60,2,-3);
         require(header.id==10&&header.heights&&header.references.empty());
         auto cell=oce::load_cell(root,60,2,-3);

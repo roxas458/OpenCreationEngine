@@ -25,7 +25,7 @@ struct SDLSession {explicit SDLSession(SDL_InitFlags flags){require(SDL_Init(fla
 #ifdef OCE_WITH_DIAGNOSTICS
 int scene(){
     SDLSession s(SDL_INIT_VIDEO);
-    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("OpenCreationEngine 0.9.1 - synthetic runtime",800,600,0),SDL_DestroyWindow);
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("OpenCreationEngine 0.9.2 - synthetic runtime",800,600,0),SDL_DestroyWindow);
     require(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);
     require(bool(renderer));
@@ -88,6 +88,10 @@ int main(int argc,char** argv){
                 argc==10?std::filesystem::u8path(argv[9]):std::filesystem::path{});
             return 0;
         }
+        if(mode=="--land-cells"&&argc==4){
+            for(const auto& c:oce::list_land_cells(std::filesystem::u8path(argv[2]),integer<oce::FormId>(argv[3])))std::cout<<c.x<<" "<<c.y<<'\n';
+            return 0;
+        }
         if(mode=="--worldspaces"&&argc==3){
             for(const auto& w:oce::list_worldspaces(std::filesystem::u8path(argv[2])))std::cout<<w.id<<" "<<w.editor_id<<'\n';
             return 0;
@@ -109,6 +113,6 @@ int main(int argc,char** argv){
             oce::convert_skyrim(std::filesystem::u8path(argv[2]),std::filesystem::u8path(argv[3]),std::filesystem::u8path(argv[4]),argc==6?std::filesystem::u8path(argv[5]):std::filesystem::path{});
             std::cout<<"Converted pack passed full upstream check\n";return 0;
         }
-        std::cerr<<"Usage: oce_runtime [--probe-renderer LIBRARY | --scene | --physics-smoke | --audio-smoke | --convert-skyrim CONVERTER DATA NEW_SESSION [PLUGINS] | --worldspaces PACK | --records PACK | --cell PACK WORLD X Y | --view-cell PACK WORLD X Y | --play-skyrim RENDERER_LIBRARY CONVERTER PACK WORLD X Y PROFILE | --capture-skyrim RENDERER CONVERTER PACK WORLD X Y PROFILE NEW_REPORT_DIR]\n";return 2;
+        std::cerr<<"Usage: oce_runtime [--probe-renderer LIBRARY | --scene | --physics-smoke | --audio-smoke | --convert-skyrim CONVERTER DATA NEW_SESSION [PLUGINS] | --worldspaces PACK | --land-cells PACK WORLD | --records PACK | --cell PACK WORLD X Y | --view-cell PACK WORLD X Y | --play-skyrim RENDERER_LIBRARY CONVERTER PACK WORLD X Y PROFILE | --capture-skyrim RENDERER CONVERTER PACK WORLD X Y PROFILE NEW_REPORT_DIR]\n";return 2;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

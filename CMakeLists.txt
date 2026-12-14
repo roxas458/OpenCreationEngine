@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(OpenCreationEngine VERSION 0.9.1 LANGUAGES C CXX)
+project(OpenCreationEngine VERSION 0.9.2 LANGUAGES C CXX)
 include(CTest)
 option(OCE_WITH_RECAST "Compile imported navigation library" ON)
 option(OCE_WITH_NIFLY "Compile imported NIF library" ON)

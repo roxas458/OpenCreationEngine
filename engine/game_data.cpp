@@ -140,6 +140,15 @@ CellData load_cell(const std::filesystem::path& pack,FormId world,int x,int y){
 CellData load_cell_header(const std::filesystem::path& pack,FormId world,int x,int y){
     auto db=open(pack);return read_cell(db.get(),world,x,y,false);
 }
+std::vector<LandCell> list_land_cells(const std::filesystem::path& pack,FormId world){
+    if(!world)throw std::invalid_argument("Invalid world ID");
+    auto db=open(pack);
+    auto s=query(db.get(),"SELECT DISTINCT c.grid_x,c.grid_y FROM cells c JOIN land l ON l.cell_id=c.id WHERE c.worldspace_id=?1 AND c.grid_x BETWEEN -32768 AND 32767 AND c.grid_y BETWEEN -32768 AND 32767 AND length(l.heightmap)=1096 ORDER BY abs(c.grid_x)+abs(c.grid_y),c.grid_x,c.grid_y LIMIT 32");
+    bind(s.get(),1,world);
+    std::vector<LandCell> out;
+    while(next(s.get()))out.push_back({sqlite3_column_int(s.get(),0),sqlite3_column_int(s.get(),1)});
+    return out;
+}
 World instantiate_cell(const CellData& cell){
     World world;
     // Diagnostic entities only. Preserve reference metadata in CellData; no gameplay enable-state evaluation yet.
