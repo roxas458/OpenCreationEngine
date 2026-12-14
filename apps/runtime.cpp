@@ -100,6 +100,12 @@ int main(int argc,char** argv){
             for(const auto& row:oce::record_counts(std::filesystem::u8path(argv[2])))std::cout<<row.type<<" "<<row.count<<'\n';
             return 0;
         }
+        if(mode=="--cell-header"&&argc==6){
+            const auto cell=oce::load_cell_header(std::filesystem::u8path(argv[2]),integer<oce::FormId>(argv[3]),integer<int>(argv[4]),integer<int>(argv[5]));
+            if(!cell.heights)throw std::runtime_error("Selected exterior cell has no LAND data");
+            std::cout<<"cell="<<cell.id<<" heights="<<cell.heights->size()<<'\n';
+            return 0;
+        }
         if((mode=="--cell"||mode=="--view-cell")&&argc==6){
             auto cell=oce::load_cell(std::filesystem::u8path(argv[2]),integer<oce::FormId>(argv[3]),integer<int>(argv[4]),integer<int>(argv[5]));
             auto world=oce::instantiate_cell(cell);
@@ -113,6 +119,6 @@ int main(int argc,char** argv){
             oce::convert_skyrim(std::filesystem::u8path(argv[2]),std::filesystem::u8path(argv[3]),std::filesystem::u8path(argv[4]),argc==6?std::filesystem::u8path(argv[5]):std::filesystem::path{});
             std::cout<<"Converted pack passed full upstream check\n";return 0;
         }
-        std::cerr<<"Usage: oce_runtime [--probe-renderer LIBRARY | --scene | --physics-smoke | --audio-smoke | --convert-skyrim CONVERTER DATA NEW_SESSION [PLUGINS] | --worldspaces PACK | --land-cells PACK WORLD | --records PACK | --cell PACK WORLD X Y | --view-cell PACK WORLD X Y | --play-skyrim RENDERER_LIBRARY CONVERTER PACK WORLD X Y PROFILE | --capture-skyrim RENDERER CONVERTER PACK WORLD X Y PROFILE NEW_REPORT_DIR]\n";return 2;
+        std::cerr<<"Usage: oce_runtime [--probe-renderer LIBRARY | --scene | --physics-smoke | --audio-smoke | --convert-skyrim CONVERTER DATA NEW_SESSION [PLUGINS] | --worldspaces PACK | --land-cells PACK WORLD | --records PACK | --cell-header PACK WORLD X Y | --cell PACK WORLD X Y | --view-cell PACK WORLD X Y | --play-skyrim RENDERER_LIBRARY CONVERTER PACK WORLD X Y PROFILE | --capture-skyrim RENDERER CONVERTER PACK WORLD X Y PROFILE NEW_REPORT_DIR]\n";return 2;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

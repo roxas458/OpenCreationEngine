@@ -107,6 +107,8 @@ Windows x64 is the first validation platform. Linux, macOS, Android and iOS are 
 
 ## Download
 
+**0.9.2 Windows x64:** [successful validation run and downloadable artifacts](https://github.com/roxas458/OpenCreationEngine/actions/runs/49287050503). The next source-only milestone is [0.9.3 development](docs/validation-0.9.3.md); it has not yet been built or tested against retail data.
+
 The experimental Windows x64 package is produced by the [0.9.2 validation workflow](https://github.com/roxas458/OpenCreationEngine/actions/workflows/retail-validation-092.yml). Open a **successful** run and look for the following artifacts:
 
 | Artifact | Contents |

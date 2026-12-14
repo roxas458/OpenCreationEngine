@@ -48,6 +48,18 @@ int main(){
         auto world=oce::instantiate_cell(cell);
         require(world.entities().size()==2&&world.get(1).position.y==100&&world.get(1).position.z==12000);
         require(!oce::load_cell(root,60,0,0).heights);
+        require(!oce::load_cell_header(root,60,0,0).heights);
+        rejects([&]{oce::load_cell_header(root,60,99,99);});
+        // Boot preflight must not materialize diagnostic references.
+        p=nullptr;
+        status=sqlite3_open(reinterpret_cast<const char*>(name.c_str()),&p);
+        db.reset(p);
+        require(status==SQLITE_OK);
+        require(sqlite3_exec(db.get(),"UPDATE \"references\" SET scale=0 WHERE id=20",nullptr,nullptr,nullptr)==SQLITE_OK);
+        db.reset();
+        auto preflight=oce::load_cell_header(root,60,2,-3);
+        require(preflight.heights&&preflight.references.empty());
+        rejects([&]{oce::load_cell(root,60,2,-3);});
         rejects([&]{oce::load_cell(root,60,99,99);});
         std::cout<<"Game data contracts passed\n";return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

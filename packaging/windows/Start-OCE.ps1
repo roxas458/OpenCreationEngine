@@ -61,10 +61,34 @@ try {
         $grids = @(& $runtime --land-cells $pack "$World")
         if ($LASTEXITCODE -ne 0 -or $grids.Count -eq 0) { throw 'No LAND cell found' }
         $grids | Set-Content -LiteralPath (Join-Path $log 'cells.txt')
-        $grid = $grids[0] -split '\s+'
-        $X = [int]$grid[0]; $Y = [int]$grid[1]
+        foreach ($candidate in $grids) {
+            if ($candidate -notmatch '^(-?\d+)\s+(-?\d+)
+    "World=$World X=$X Y=$Y Profile=$Profile Mode=$Mode" | Set-Content -LiteralPath (Join-Path $log 'session.txt')
+    if ($Mode -eq 'Capture') {
+        Invoke-Oce -Arguments @('--capture-skyrim',$renderer,$converter,$pack,"$World","$X","$Y",$Profile,(Join-Path $log 'capture')) -Name 'capture'
+    } else {
+        Invoke-Oce -Arguments @('--play-skyrim',$library,$converter,$pack,"$World","$X","$Y",$Profile) -Name 'runtime'
     }
-    Invoke-Oce -Arguments @('--cell',$pack,"$World","$X","$Y") -Name 'cell'
+} catch {
+    $_ | Out-String | Set-Content -LiteralPath (Join-Path $log 'error.txt')
+    throw
+} finally {
+    Write-Host "Diagnostics: $log"
+}
+) { continue }
+            $cx = [int]$Matches[1]; $cy = [int]$Matches[2]
+            try {
+                Invoke-Oce -Arguments @('--cell-header',$pack,"$World","$cx","$cy") -Name "cell-$cx-$cy"
+                $X = $cx; $Y = $cy
+                break
+            } catch {
+                Write-Warning "LAND candidate ($cx,$cy) failed validation; trying another candidate."
+            }
+        }
+        if ($null -eq $X) { throw 'No readable LAND candidate. Inspect the cell logs.' }
+    } else {
+        Invoke-Oce -Arguments @('--cell-header',$pack,"$World","$X","$Y") -Name 'cell'
+    }
     "World=$World X=$X Y=$Y Profile=$Profile Mode=$Mode" | Set-Content -LiteralPath (Join-Path $log 'session.txt')
     if ($Mode -eq 'Capture') {
         Invoke-Oce -Arguments @('--capture-skyrim',$renderer,$converter,$pack,"$World","$X","$Y",$Profile,(Join-Path $log 'capture')) -Name 'capture'

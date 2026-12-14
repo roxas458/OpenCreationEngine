@@ -4,6 +4,7 @@
 #include <vector>
 #include <stdexcept>
 #include <string>
+#include <utility>
 namespace oce {
 namespace fs=std::filesystem;
 void convert_skyrim(const fs::path& executable,const fs::path& data,const fs::path& session,const fs::path& plugins){
@@ -11,9 +12,17 @@ void convert_skyrim(const fs::path& executable,const fs::path& data,const fs::pa
     if(!fs::is_regular_file(converter)||!fs::is_directory(input)||!fs::is_regular_file(input/"Skyrim.esm"))
         throw std::invalid_argument("Expected converter executable and Skyrim Data directory");
     const auto output=fs::weakly_canonical(fs::absolute(session));
-    auto i=input.begin(),o=output.begin();
-    while(i!=input.end()&&o!=output.end()&&*i==*o){++i;++o;}
-    if(i==input.end()||o==output.end())throw std::invalid_argument("Session must be separate from game Data");
+    if(fs::exists(output)||!fs::is_directory(output.parent_path()))
+        throw std::invalid_argument("Use a new session directory with an existing parent");
+    // Compare filesystem identity rather than path spelling (Windows case and aliases).
+    // The session does not exist yet, so inspect its existing ancestors.
+    for(auto parent=output.parent_path();!parent.empty();){
+        if(fs::equivalent(parent,input))
+            throw std::invalid_argument("Session must be separate from game Data");
+        auto next=parent.parent_path();
+        if(next==parent)break;
+        parent=std::move(next);
+    }
     const auto pack=output/"pack";
     std::vector<std::string> args{process_path(converter),process_path(input),process_path(pack),"--record-reader","inhouse","--fail-fast","--report-json",process_path(output/"conversion.json")};
     if(!plugins.empty()){
